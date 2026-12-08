@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
+  <title id="title">FoTook aperture mark</title>
+  <rect width="96" height="96" rx="20" fill="#427AC1"/>
+  <path d="M13 24h35v11H25v10h20v11H25v17H13z" fill="#FFFDF3"/>
+  <circle cx="68" cy="48" r="24" fill="#FFFDF3"/>
+  <circle cx="68" cy="48" r="8" fill="#427AC1"/>
+  <g stroke="#427AC1" stroke-width="3" stroke-linecap="round">
+    <path d="M68 38V25"/><path d="M77 43l11-7"/><path d="M78 54l8 11"/>
+    <path d="M68 58v13"/><path d="M59 53l-11 7"/><path d="M58 42l-8-11"/>
+  </g>
+</svg>
