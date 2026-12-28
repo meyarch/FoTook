@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Notifications\PortalNotification;
+use App\Services\PortalNotificationDispatcher;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -177,16 +178,16 @@ class Booking extends Model
                 foreach ($bookings as $booking) {
                     $booking->update(['status' => 'rejected_expired', 'payment_status' => 'refunded']);
                     $booking->payments()->where('status', 'held')->update(['status' => 'refunded']);
-                    $booking->customer->notify(new PortalNotification(
+                    app(PortalNotificationDispatcher::class)->sendAfterResponse($booking->customer, new PortalNotification(
                         'Booking expired and refunded', "{$booking->reference} expired without photographer confirmation. Payment was refunded.",
                         '/customer/bookings', '$'
                     ));
-                    $booking->photographer->notify(new PortalNotification(
+                    app(PortalNotificationDispatcher::class)->sendAfterResponse($booking->photographer, new PortalNotification(
                         'Booking request expired', "{$booking->reference} expired and payment was refunded.",
                         '/photographer/bookings', '!'
                     ));
-                    User::query()->where('role', 'admin')->each(fn (User $admin) => $admin->notify(
-                        new PortalNotification('Automatic payment refund', "{$booking->reference} expired and was refunded.", '/admin/complaints', '$')
+                    User::query()->where('role', 'admin')->each(fn (User $admin) => app(PortalNotificationDispatcher::class)->sendAfterResponse(
+                        $admin, new PortalNotification('Automatic payment refund', "{$booking->reference} expired and was refunded.", '/admin/complaints', '$')
                     ));
 
                     $anotherBlockingBookingExists = self::query()->blockingAvailability()

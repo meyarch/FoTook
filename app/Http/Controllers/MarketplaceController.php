@@ -18,6 +18,7 @@ use App\Notifications\PortalNotification;
 use App\Services\ColorMoodAnalyzerService;
 use App\Services\ImageOptimizerService;
 use App\Services\LocationDistance;
+use App\Services\PortalNotificationDispatcher;
 use App\Services\SubjectClassifierService;
 use App\Services\SupabaseStorageService;
 use Illuminate\Database\Eloquent\Builder;
@@ -363,13 +364,13 @@ class MarketplaceController extends Controller
             return back()->withErrors(['booking' => 'This request has expired and its payment has been refunded.']);
         }
 
-        $booking->customer->notify(new PortalNotification(
+        $this->notifyUser($booking->customer, new PortalNotification(
             $data['decision'] === 'accept' ? 'Booking accepted' : 'Booking declined',
             "{$booking->reference} was ".($data['decision'] === 'accept' ? 'accepted' : 'declined').'.',
             '/customer/bookings', '✓'
         ));
         foreach ($autoRejectedBookings as $conflictingRequest) {
-            $conflictingRequest->customer->notify(new PortalNotification(
+            $this->notifyUser($conflictingRequest->customer, new PortalNotification(
                 'Booking time was taken',
                 "{$conflictingRequest->reference} was automatically rejected because another session was accepted for this time. Your payment is being refunded.",
                 '/customer/bookings', '↻'
@@ -427,7 +428,7 @@ class MarketplaceController extends Controller
         }
 
         $booking->update(['status' => $stages[$next]]);
-        $booking->customer->notify(new PortalNotification(
+        $this->notifyUser($booking->customer, new PortalNotification(
             $stages[$next] === 'delivered' ? 'Photos delivered' : 'Booking updated',
             "{$booking->reference} is now marked {$stages[$next]}.",
             '/customer/bookings', $stages[$next] === 'delivered' ? '✦' : '•'
@@ -444,7 +445,7 @@ class MarketplaceController extends Controller
             $booking->update(['status' => 'completed', 'payment_status' => 'released', 'completed_at' => now()]);
             $booking->payments()->where('status', 'held')->update(['status' => 'released', 'released_at' => now()]);
         });
-        $booking->photographer->notify(new PortalNotification(
+        $this->notifyUser($booking->photographer, new PortalNotification(
             'Payment released', "Payment for {$booking->reference} was released.", '/photographer/bookings', '✓'
         ));
 
@@ -496,7 +497,7 @@ class MarketplaceController extends Controller
             throw $exception;
         }
 
-        $booking->photographer->notify(new PortalNotification(
+        $this->notifyUser($booking->photographer, new PortalNotification(
             'Complaint opened', "A complaint was filed for {$booking->reference}.", '/photographer/bookings', '!'
         ));
         $this->notifyAdmins('New complaint filed', "{$complaint->reference} needs review.", '/admin/complaints', '!');
@@ -531,11 +532,11 @@ class MarketplaceController extends Controller
             ]);
         });
 
-        $complaint->customer->notify(new PortalNotification(
+        $this->notifyUser($complaint->customer, new PortalNotification(
             'Complaint resolved', "Your complaint {$complaint->reference} was resolved. " . ($data['decision'] === 'approve' ? 'A refund was issued.' : 'Payment was released.'),
             '/customer/complaints', $data['decision'] === 'approve' ? '$' : '✓'
         ));
-        $complaint->photographer->notify(new PortalNotification(
+        $this->notifyUser($complaint->photographer, new PortalNotification(
             'Complaint resolved', "Complaint {$complaint->reference} was resolved.", '/photographer/bookings', '✓'
         ));
 
@@ -552,7 +553,7 @@ class MarketplaceController extends Controller
             ...$data,
         ]);
         if ($review->wasRecentlyCreated) {
-            $booking->photographer->notify(new PortalNotification(
+            $this->notifyUser($booking->photographer, new PortalNotification(
                 'New customer review', "A customer reviewed {$booking->reference}.", '/photographer/reviews', '☆'
             ));
         }
@@ -666,7 +667,7 @@ class MarketplaceController extends Controller
             $profile->update(['verification_status' => $status]);
             $this->logVerificationDecision($verification->photographer, $request->user(), $status, $data['review_notes'] ?? null);
         });
-        $verification->photographer->notify(new PortalNotification(
+        $this->notifyUser($verification->photographer, new PortalNotification(
             $status === 'approved' ? 'Verification approved' : 'Verification not approved',
             $status === 'approved' ? 'Your photographer account is verified and ready to receive bookings.' : 'Your verification request was rejected. Review the admin note in your profile.',
             '/photographer/profile', $status === 'approved' ? '✓' : '!'
@@ -684,7 +685,7 @@ class MarketplaceController extends Controller
             $profile->update(['verification_status' => 'revoked']);
             $this->logVerificationDecision($profile->user, $request->user(), 'revoked', $data['review_notes'] ?? null);
         });
-        $profile->user->notify(new PortalNotification(
+        $this->notifyUser($profile->user, new PortalNotification(
             'Verification revoked', 'Your verified status was removed. Contact support if you need details.', '/photographer/profile', '!'
         ));
 
@@ -702,9 +703,14 @@ class MarketplaceController extends Controller
 
     private function notifyAdmins(string $title, string $message, string $url, string $icon): void
     {
-        User::query()->where('role', 'admin')->each(fn (User $admin) => $admin->notify(
-            new PortalNotification($title, $message, $url, $icon)
+        User::query()->where('role', 'admin')->each(fn (User $admin) => $this->notifyUser(
+            $admin, new PortalNotification($title, $message, $url, $icon)
         ));
+    }
+
+    private function notifyUser(User $user, PortalNotification $notification): void
+    {
+        app(PortalNotificationDispatcher::class)->sendAfterResponse($user, $notification);
     }
 
     public function createPackage(Request $request): RedirectResponse

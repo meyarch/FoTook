@@ -8,6 +8,7 @@ use App\Models\PhotographerPackage;
 use App\Models\User;
 use App\Notifications\PortalNotification;
 use App\Services\LocationDistance;
+use App\Services\PortalNotificationDispatcher;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -352,9 +353,10 @@ class ToyyibPayController extends Controller
                     if (! $booking->isFunded()) {
                         $booking->update(['status' => 'cancelled', 'payment_status' => 'disputed']);
                     }
-                    dispatch(fn () => User::query()->where('role', 'admin')->each(fn (User $admin) => $admin->notify(
+                    User::query()->where('role', 'admin')->each(fn (User $admin) => $this->notifyUser(
+                        $admin,
                         new PortalNotification('Payment needs review', "{$booking->reference} was paid after its slot became unavailable.", '/admin/complaints', '!')
-                    )))->afterResponse();
+                    ));
 
                     return 'review';
                 }
@@ -379,12 +381,12 @@ class ToyyibPayController extends Controller
                     ]);
                 }
 
-                dispatch(fn () => $booking->photographer->notify(new PortalNotification(
+                $this->notifyUser($booking->photographer, new PortalNotification(
                     'New paid booking request', "{$booking->reference} is paid and awaiting your response.", '/photographer/requests', '↗'
-                )))->afterResponse();
-                dispatch(fn () => $booking->customer->notify(new PortalNotification(
+                ));
+                $this->notifyUser($booking->customer, new PortalNotification(
                     'Payment confirmed', "Payment for {$booking->reference} is held safely.", '/customer/bookings', '✓'
-                )))->afterResponse();
+                ));
 
                 return 'paid';
             });
@@ -395,9 +397,9 @@ class ToyyibPayController extends Controller
             $failed = Booking::query()->whereKey($booking->id)->where('payment_reference', $billCode)
                 ->whereIn('payment_status', ['pending', 'unpaid'])->update(['payment_status' => 'failed']);
             if ($failed > 0) {
-                dispatch(fn () => $booking->customer->notify(new PortalNotification(
+                $this->notifyUser($booking->customer, new PortalNotification(
                     'Payment failed', "Payment for {$booking->reference} did not complete. You can retry from My Bookings.", '/customer/bookings', '!'
-                )))->afterResponse();
+                ));
             }
         }
 
@@ -456,14 +458,20 @@ class ToyyibPayController extends Controller
             }
 
             $booking->update(['status' => 'disputed', 'payment_status' => 'disputed']);
-            dispatch(fn () => User::query()->where('role', 'admin')->each(fn (User $admin) => $admin->notify(
+            User::query()->where('role', 'admin')->each(fn (User $admin) => $this->notifyUser(
+                $admin,
                 new PortalNotification('Payment needs review', "{$booking->reference} has a payment amount mismatch.", '/admin/complaints', '!')
-            )))->afterResponse();
-            dispatch(fn () => $booking->customer->notify(new PortalNotification(
+            ));
+            $this->notifyUser($booking->customer, new PortalNotification(
                 'Payment needs review', "Payment for {$booking->reference} needs administrator review.", '/customer/bookings', '!'
-            )))->afterResponse();
+            ));
 
             return 'review';
         });
+    }
+
+    private function notifyUser(User $user, PortalNotification $notification): void
+    {
+        app(PortalNotificationDispatcher::class)->sendAfterResponse($user, $notification);
     }
 }
