@@ -11,6 +11,33 @@ if ('serviceWorker' in navigator && (window.isSecureContext || ['localhost', '12
     });
 }
 
+const mobileSidebarToggle = document.querySelector('[data-mobile-sidebar-toggle]');
+const mobileSidebarBackdrop = document.querySelector('[data-mobile-sidebar-backdrop]');
+const mobileSidebarClose = document.querySelector('[data-mobile-sidebar-close]');
+const workspaceSidebar = document.querySelector('#workspace-sidebar');
+const setMobileSidebarOpen = (isOpen) => {
+    document.body.classList.toggle('mobile-sidebar-open', isOpen);
+    mobileSidebarBackdrop.hidden = !isOpen;
+    mobileSidebarToggle.setAttribute('aria-expanded', String(isOpen));
+    if (!isOpen) mobileSidebarToggle.focus();
+};
+
+mobileSidebarToggle?.addEventListener('click', () => {
+    setMobileSidebarOpen(mobileSidebarToggle.getAttribute('aria-expanded') !== 'true');
+});
+mobileSidebarBackdrop?.addEventListener('click', () => setMobileSidebarOpen(false));
+mobileSidebarClose?.addEventListener('click', () => setMobileSidebarOpen(false));
+workspaceSidebar?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => {
+        if (window.matchMedia('(max-width: 768px)').matches) setMobileSidebarOpen(false);
+    });
+});
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && document.body.classList.contains('mobile-sidebar-open')) {
+        setMobileSidebarOpen(false);
+    }
+});
+
 document.querySelectorAll('[data-notification-menu]').forEach((menu) => {
     const toggle = menu.querySelector('[data-notification-toggle]');
     const popover = menu.querySelector('[data-notification-popover]');
@@ -48,6 +75,7 @@ document.querySelectorAll('[data-discovery-filters]').forEach((panel) => {
         }
     };
 
+    panel.querySelector('[data-discovery-filter-close]')?.addEventListener('click', () => close(true));
     trigger.addEventListener('click', (event) => {
         if (panel.open) {
             event.preventDefault();
@@ -60,6 +88,24 @@ document.querySelectorAll('[data-discovery-filters]').forEach((panel) => {
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && panel.open) {
             event.preventDefault();
+            close(true);
+        }
+    });
+});
+
+document.querySelectorAll('.ai-match-panel').forEach((panel) => {
+    const trigger = panel.querySelector('summary');
+    const close = (restoreFocus = false) => {
+        panel.open = false;
+        if (restoreFocus) trigger.focus();
+    };
+
+    panel.querySelector('[data-ai-match-close]')?.addEventListener('click', () => close(true));
+    document.addEventListener('pointerdown', (event) => {
+        if (panel.open && !panel.contains(event.target)) close();
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && panel.open) {
             close(true);
         }
     });

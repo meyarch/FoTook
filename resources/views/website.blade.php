@@ -86,8 +86,15 @@
     @endif
 @else
     <div class="app-shell">
-        <aside class="sidebar {{ in_array($role, ['Customer', 'Photographer'], true) ? 'sidebar-blue' : '' }}" aria-label="{{ $role }} navigation">
+        <div class="mobile-sidebar-bar">
+            <button class="mobile-sidebar-toggle" type="button" data-mobile-sidebar-toggle aria-controls="workspace-sidebar" aria-expanded="false" aria-label="Open workspace navigation">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+        </div>
+        <button class="mobile-sidebar-backdrop" type="button" data-mobile-sidebar-backdrop aria-label="Close workspace navigation" hidden></button>
+        <aside id="workspace-sidebar" class="sidebar {{ in_array($role, ['Customer', 'Photographer'], true) ? 'sidebar-blue' : '' }}" aria-label="{{ $role }} navigation">
             <a class="brand sidebar-wordmark" href="{{ route('home') }}"><span>FoTook</span></a>
+            <button class="sidebar-drawer-close" type="button" data-mobile-sidebar-close aria-label="Close workspace navigation"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
             <div class="sidebar-context"><span class="context-label">YOUR SPACE</span><span class="context-name">{{ $role }} portal</span></div>
             <nav class="side-nav" aria-label="Main navigation">
                 @foreach ($navigation as $item)

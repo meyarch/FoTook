@@ -175,10 +175,10 @@
         .editorial-landing .editorial-nav{margin-left:0}
     }
     @media(max-width:768px){
-        .editorial-landing .editorial-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 14px;padding-block:12px}
-        .editorial-landing .editorial-brand{font-size:clamp(34px,9vw,48px)}
-        .editorial-landing .editorial-nav{grid-column:1/-1;justify-content:center;gap:clamp(16px,5vw,28px)}
-        .editorial-landing .lookbook-account{gap:10px}
+        .editorial-landing .editorial-header{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand account" "nav nav";align-items:center;gap:10px 14px;padding-block:12px}
+        .editorial-landing .editorial-brand{grid-area:brand;font-size:clamp(34px,9vw,48px)}
+        .editorial-landing .editorial-nav{grid-area:nav;justify-content:center;gap:clamp(16px,5vw,28px)}
+        .editorial-landing .lookbook-account{grid-area:account;justify-self:end;gap:10px}
         .editorial-landing .editorial-nav a,.editorial-landing .lookbook-account a{padding:7px 0;font-size:10px}
         .editorial-landing .lookbook-account .lookbook-signup{padding:8px 10px}
     }

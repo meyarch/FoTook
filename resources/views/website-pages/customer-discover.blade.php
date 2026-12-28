@@ -9,7 +9,7 @@
             @if ($activeFilterCount > 0)<span class="discovery-filter-count" aria-label="{{ $activeFilterCount }} active filters">{{ $activeFilterCount }}</span>@endif
         </summary>
         <div class="discovery-filters-popover">
-            <div class="discovery-filters-heading"><strong>Filter photographers</strong><span>Refine your search</span></div>
+            <div class="discovery-filters-heading"><div><strong>Filter photographers</strong><span>Refine your search</span></div><button class="popover-close" type="button" data-discovery-filter-close aria-label="Close filters">×</button></div>
             <div class="discovery-filters-grid">
     @include('website-pages.partials.location-picker', [
         'locationMode' => 'discover',
@@ -35,7 +35,7 @@
     <details class="ai-match-panel">
         <summary class="button button-ai-match">✦ AI Match</summary>
         <div class="ai-match-popover">
-            <p>Upload a reference photo. FoTook matches subject, color, and visual style.</p>
+            <div class="ai-match-heading"><p>Upload a reference photo. FoTook matches subject, color, and visual style.</p><button class="popover-close" type="button" data-ai-match-close aria-label="Close AI Match">×</button></div>
             <p class="ai-match-filter-summary" data-ai-filter-summary hidden><span data-ai-filter-count></span> <a href="{{ route('customer.discover') }}">Clear filters</a></p>
             <form data-ai-match method="POST" action="{{ route('customer.discover.match') }}" enctype="multipart/form-data" class="form-grid">
                 @csrf
