@@ -74,7 +74,7 @@
             <form method="POST" enctype="multipart/form-data" action="{{ route('photographer.verification.submit') }}" class="form-stack">
                 @csrf
                 <label class="field">
-                    <span>ID / credentials (JPG, PNG, PDF up to 10 MB each)</span>
+                    <span>ID / credentials (JPG, PNG, PDF up to 20 MB each)</span>
                     <input type="file" name="documents[]" accept="image/jpeg,image/png,application/pdf" multiple required>
                 </label>
                 <button class="button button-outline" type="submit">Request verification</button>

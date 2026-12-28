@@ -457,7 +457,7 @@ class MarketplaceController extends Controller
         $data = $request->validate([
             'reason' => ['required', 'string', Rule::in(['Photographer no-show', 'Poor photo quality', 'Late delivery', 'Unprofessional behavior', 'Other'])],
             'description' => ['required', 'string', 'max:5000'],
-            'evidence.*' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
+            'evidence.*' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:20480'],
         ]);
         $paths = [];
         try {
@@ -572,8 +572,8 @@ class MarketplaceController extends Controller
             'years_experience' => ['nullable', 'integer', 'min:0', 'max:100'],
             'specialties' => ['required', 'string', 'max:500'],
             'bio' => ['required', 'string', 'max:5000'],
-            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480'],
+            'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480'],
         ]);
         $user = $request->user();
         $profile = $user->photographerProfile()->firstOrCreate(['user_id' => $user->id]);
@@ -616,7 +616,7 @@ class MarketplaceController extends Controller
 
     public function requestVerification(Request $request, SupabaseStorageService $storage): RedirectResponse
     {
-        $data = $request->validate(['documents' => ['required', 'array', 'min:1', 'max:5'], 'documents.*' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240']]);
+        $data = $request->validate(['documents' => ['required', 'array', 'min:1', 'max:5'], 'documents.*' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:20480']]);
         $paths = [];
         try {
             foreach ($data['documents'] as $file) {
@@ -791,7 +791,7 @@ class MarketplaceController extends Controller
 
     public function updateCustomerProfile(Request $request, SupabaseStorageService $storage, ImageOptimizerService $optimizer): RedirectResponse
     {
-        $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'phone' => ['nullable', 'string', 'max:32'], 'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']]);
+        $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'phone' => ['nullable', 'string', 'max:32'], 'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480']]);
         if ($request->hasFile('avatar')) {
             $oldAvatar = $request->user()->avatar_url;
             $data['avatar_url'] = $storage->upload(

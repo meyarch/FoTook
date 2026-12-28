@@ -47,6 +47,11 @@
             .receipt-details{grid-template-columns:1fr}
             .receipt-actions{justify-content:flex-start}
         }
+        @media screen and (max-width:768px){
+            .receipt-banner{flex-direction:column;align-items:flex-start;gap:12px}
+            .receipt-banner-copy{width:100%;min-width:0}
+            .receipt-statuses{width:100%;justify-content:flex-start;flex-wrap:wrap}
+        }
         @media screen {
             .receipt-page{background:var(--bone);color:var(--body-ink);font-family:var(--body-font)}
             .receipt-card{background:var(--cream);border-color:var(--rule);box-shadow:0 12px 36px rgb(79 83 48 / 8%)}

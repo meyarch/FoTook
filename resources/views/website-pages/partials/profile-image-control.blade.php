@@ -1,7 +1,7 @@
 @php
     $inputId = 'profile-'.$kind.'-input';
     $previewId = 'profile-'.$kind.'-preview';
-    $maxBytes = $kind === 'banner' ? 10485760 : 5242880;
+    $maxBytes = 20971520;
     $label = $kind === 'banner' ? 'banner' : 'profile photo';
 @endphp
 <div class="profile-image-control profile-image-control--{{ $kind }}" data-profile-image-control>

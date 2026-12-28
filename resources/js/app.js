@@ -363,7 +363,7 @@ document.querySelectorAll('[data-photo-drop]').forEach((zone) => {
     const input = zone.querySelector('[data-photo-files]');
     const label = zone.querySelector('[data-photo-drop-label]');
     const updateLabel = () => {
-        label.textContent = input.files.length ? `${input.files.length} photo(s) selected` : 'Drop photos here or choose files (up to 20, 25 MB each)';
+        label.textContent = input.files.length ? `${input.files.length} photo(s) selected` : 'Drop photos here or choose files (up to 20, 20 MB each)';
     };
     input.addEventListener('change', updateLabel);
     zone.addEventListener('dragover', (event) => {
