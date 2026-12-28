@@ -7,6 +7,7 @@ use App\Models\PhotographerVerification;
 use App\Models\Complaint;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View as ViewFacade;
 use Illuminate\Support\ServiceProvider;
 
@@ -25,6 +26,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (config('app.env') === 'production') {
+            URL::forceScheme('https');
+        }
+
         ViewFacade::composer('website', function (ViewContract $view): void {
             $user = Auth::user();
             $sidebarCounts = [
