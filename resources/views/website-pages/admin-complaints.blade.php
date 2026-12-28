@@ -28,7 +28,7 @@
                 </div>
                 <h2>{{ $complaint->reason }}</h2>
                 <p>Booking {{ $complaint->booking->reference }} · {{ $complaint->booking->package_name }} · {{ $complaint->booking->session_starts_at->format('M j, Y · g:i A') }}</p>
-                <div class="complaint-parties"><div><small>Customer</small><strong>{{ $complaint->customer->name }}</strong></div><span aria-hidden="true">↔</span><div><small>Photographer</small><strong>{{ $complaint->photographer->name }}</strong></div></div>
+                <div class="complaint-parties"><div><small>Customer</small><strong>{{ $complaint->customer->name }}</strong></div><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 8h14m-4-4 4 4-4 4M19 16H5m4 4-4-4 4-4"/></svg><div><small>Photographer</small><strong>{{ $complaint->photographer->name }}</strong></div></div>
                 <div class="complaint-description"><span class="eyebrow">Complaint details</span><p>{{ $complaint->description }}</p></div>
                 <div class="evidence-box"><strong>Evidence</strong>
                     @forelse($complaint->evidence ?? [] as $evidenceIndex => $path)

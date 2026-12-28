@@ -1,4 +1,4 @@
-<a class="back-link page-back" href="{{ route('customer.bookings') }}">← <span>Back to bookings</span></a>
+<a class="back-link page-back" href="{{ route('customer.bookings') }}"><svg class="link-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h11"/></svg> <span>Back to bookings</span></a>
 @if (!$booking)
     <section class="panel"><h2>No eligible booking</h2><p>You can file a complaint after the photographer marks photos delivered, while payment is held.</p><div class="request-list">@foreach($eligibleBookings as $eligible)<a class="button button-outline" href="{{ route('customer.complaint.new', ['booking_id' => $eligible->id]) }}">{{ $eligible->reference }} · {{ $eligible->package_name }}</a>@endforeach</div></section>
 @else

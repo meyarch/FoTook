@@ -23,7 +23,7 @@
         <main class="auth-layout">
             <a class="brand auth-brand auth-wordmark" href="{{ route('home') }}"><span>FoTook</span></a>
             <section class="auth-card">
-                <a class="back-link" href="{{ route('home') }}">← <span>Back to home</span></a>
+                <a class="back-link" href="{{ route('home') }}"><svg class="link-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h11"/></svg> <span>Back to home</span></a>
                 <div class="auth-heading"><span class="eyebrow">{{ $page === 'login' ? 'Good to see you again' : 'A little more room for good work' }}</span><h1>{{ $page === 'login' ? 'Welcome back' : 'Create your account' }}</h1><p>{{ $page === 'login' ? 'Sign in to your FoTook account.' : 'Join a community made for thoughtful photography.' }}</p></div>
                 <div class="auth-switch"><a class="{{ $page === 'login' ? 'selected' : '' }}" href="{{ route('login') }}">Log in</a><a class="{{ $page === 'register' ? 'selected' : '' }}" href="{{ route('register') }}">Create account</a></div>
                 <form class="form-stack" method="POST" action="{{ $page === 'login' ? route('login.submit') : route('register.submit') }}">

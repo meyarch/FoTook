@@ -235,6 +235,7 @@
 .account-status-banned{background:#f8e7e2;color:#8e4136}
 .account-status-until{display:block;margin-top:5px}
 .account-manage-button{min-width:88px;min-height:40px}
+@media(max-width:768px){.users-table{width:680px;min-width:680px}.users-table td{white-space:nowrap;overflow-wrap:normal}}
 .account-actions-dialog{width:min(720px,calc(100vw - 32px));max-height:min(90vh,820px);padding:22px;border:1px solid #d8d0be;border-radius:16px;color:#2f321e;background:#f7f3ea;box-shadow:0 24px 80px rgb(26 28 26 / 24%);overflow:auto}
 .account-actions-dialog::backdrop{background:rgb(17 37 58 / 48%);backdrop-filter:blur(3px)}
 .account-dialog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px;padding-bottom:15px;border-bottom:1px solid #e9e4d7}

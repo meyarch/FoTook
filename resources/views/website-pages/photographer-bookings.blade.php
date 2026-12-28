@@ -33,9 +33,9 @@
                     @endforeach
                 </div>
                 <div class="progress-actions">
-                    <form method="POST" action="{{ route('photographer.bookings.progress', $booking) }}">@csrf<input type="hidden" name="direction" value="previous"><button class="button button-outline" type="submit">← Previous</button></form>
+                    <form method="POST" action="{{ route('photographer.bookings.progress', $booking) }}">@csrf<input type="hidden" name="direction" value="previous"><button class="button button-outline" type="submit"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Previous</button></form>
                     @if ($booking->status !== 'delivered')
-                        <form method="POST" action="{{ route('photographer.bookings.progress', $booking) }}">@csrf<input type="hidden" name="direction" value="next"><button class="button button-dark" type="submit">Mark next stage →</button></form>
+                        <form method="POST" action="{{ route('photographer.bookings.progress', $booking) }}">@csrf<input type="hidden" name="direction" value="next"><button class="button button-dark" type="submit">Mark next stage <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>
                     @endif
                 </div>
             @endif

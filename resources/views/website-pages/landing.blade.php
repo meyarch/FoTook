@@ -268,8 +268,8 @@
                     <blockquote><p>{{ $reviews[0]['quote'] }}</p><footer>— {{ $reviews[0]['name'] }}</footer></blockquote>
                 </div>
                 <div class="editorial-review-controls">
-                    <button type="button" data-review-prev aria-label="Previous review">←</button>
-                    <button type="button" data-review-next aria-label="Next review">→</button>
+                    <button type="button" data-review-prev aria-label="Previous review"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+                    <button type="button" data-review-next aria-label="Next review"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
                 </div>
             </div>
             <script type="application/json" data-review-data>@json($reviews)</script>
