@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FoTook — ie-RIICH 2027</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&amp;family=Inter:wght@400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+    <style>
+        @page { size: 594mm 841mm; margin: 0; }
+        :root {
+            --bone: #EEE7D7;
+            --cream: #F7F3EA;
+            --line: #D8D0BE;
+            --olive: #4F5330;
+            --orange: #E85D26;
+            --blue: #1D4ED8;
+            --sage: #8A8D6F;
+            --ink: #2F321E;
+            --muted: #6B6D52;
+            --display: "Barlow Condensed", Impact, sans-serif;
+            --body: Inter, Arial, sans-serif;
+            --mono: "Space Mono", Consolas, monospace;
+        }
+        * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        html, body { margin: 0; padding: 0; }
+        body { color: var(--ink); background: #d8d0be; font-family: var(--body); }
+        .poster {
+            width: 594mm;
+            height: 841mm;
+            overflow: hidden;
+            padding: 20mm;
+            margin: 0 auto;
+            display: grid;
+            grid-template-rows: 24mm 110mm 92mm 142mm 164mm minmax(0, 1fr) 18mm;
+            gap: 6mm;
+            background: var(--bone);
+        }
+        h1, h2, h3, p, figure { margin: 0; }
+        h1, h2, h3 { color: var(--olive); font-family: var(--display); text-transform: uppercase; }
+        .mono { font-family: var(--mono); text-transform: uppercase; letter-spacing: .045em; }
+        .logos {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr) 1.55fr;
+            gap: 3mm;
+            align-items: stretch;
+            padding: 3mm;
+            border: 1px solid var(--line);
+            border-radius: 3mm;
+            background: var(--cream);
+        }
+        .logo-slot {
+            display: grid;
+            place-items: center;
+            border: 1px dashed var(--line);
+            border-radius: 2mm;
+            color: var(--olive);
+            text-align: center;
+            font: 700 11pt/1.25 var(--mono);
+        }
+        /* Replace each logo-slot label with an official logo image if available. */
+        .logo-slot img { max-width: 100%; max-height: 15mm; object-fit: contain; }
+        .hero {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 8mm;
+            align-items: center;
+            border-bottom: 2px solid var(--olive);
+            padding: 2mm 0 5mm;
+        }
+        .kicker { color: var(--muted); font-size: 13pt; font-weight: 700; }
+        .hero h1 { font-size: 112pt; font-weight: 800; line-height: .88; letter-spacing: -.045em; }
+        .hero-subtitle {
+            margin-top: 4mm;
+            max-width: 300mm;
+            font: 700 24pt/1.08 var(--display);
+            letter-spacing: .015em;
+            color: var(--olive);
+        }
+        .author {
+            display: grid;
+            grid-template-columns: 28mm 1fr;
+            gap: 4mm;
+            align-items: start;
+            background: var(--cream);
+            border: 1px solid var(--line);
+            border-radius: 4mm;
+            padding: 5mm;
+        }
+        .portrait {
+            width: 28mm;
+            height: 28mm;
+            border: 1px dashed var(--muted);
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            color: var(--muted);
+            text-align: center;
+            font: 700 9pt/1.3 var(--mono);
+            overflow: hidden;
+        }
+        /* Replace the portrait placeholder with <img src="author.jpg" alt="Author portrait">. */
+        .portrait img { width: 100%; height: 100%; object-fit: cover; }
+        .author h2 { font-size: 23pt; line-height: 1; margin-bottom: 2mm; }
+        .author p { font-size: 13pt; line-height: 1.35; }
+        .author .mono { font-size: 11pt; font-weight: 700; color: var(--muted); margin-bottom: 2mm; }
+        .card {
+            min-width: 0;
+            min-height: 0;
+            padding: 6mm;
+            border: 1px solid var(--line);
+            border-radius: 4mm;
+            background: var(--cream);
+        }
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 3mm;
+            padding-bottom: 3mm;
+            margin-bottom: 4mm;
+            border-bottom: 1px solid var(--line);
+            font-size: 29pt;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -.02em;
+        }
+        .section-title::before {
+            content: "";
+            width: 3mm;
+            height: 8mm;
+            border-radius: 1mm;
+            background: var(--orange);
+            flex: none;
+        }
+        .abstract p { font-size: 17pt; line-height: 1.38; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; min-height: 0; }
+        .points { display: grid; gap: 4mm; }
+        .point { display: grid; grid-template-columns: 10mm 1fr; gap: 3mm; align-items: start; }
+        .point-mark {
+            display: grid;
+            place-items: center;
+            width: 10mm;
+            height: 10mm;
+            border-radius: 50%;
+            background: var(--orange);
+            color: white;
+            font: 700 13pt/1 var(--mono);
+        }
+        .objectives .point-mark { background: var(--olive); }
+        .point h3 { font-size: 17pt; line-height: 1.12; margin-bottom: 1mm; }
+        .point p, .commercial p { font-size: 15pt; line-height: 1.35; }
+        .method-row { grid-template-columns: 1.5fr 1fr; }
+        .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3mm; }
+        .step {
+            position: relative;
+            padding: 3mm;
+            border: 1px solid var(--line);
+            border-top: 2mm solid var(--olive);
+            border-radius: 2mm;
+            background: var(--bone);
+        }
+        .step:not(:last-child)::after {
+            content: "›";
+            position: absolute;
+            right: -3.5mm;
+            top: 35%;
+            color: var(--orange);
+            font: 800 19pt/1 var(--display);
+            z-index: 1;
+        }
+        .step strong { display: block; margin-bottom: 2mm; color: var(--olive); font: 700 12pt/1.2 var(--mono); }
+        .step p { font-size: 13pt; line-height: 1.3; }
+        .stack-label { color: var(--muted); font: 700 11pt/1.2 var(--mono); margin: 4mm 0 2mm; }
+        .stack { display: flex; flex-wrap: wrap; gap: 2mm; }
+        .stack span {
+            border: 1px solid var(--line);
+            border-radius: 2mm;
+            padding: 1.5mm 2mm;
+            color: var(--olive);
+            font: 700 10pt/1.2 var(--mono);
+        }
+        .commercial .points { gap: 5mm; }
+        .bottom-row { grid-template-columns: 62fr 38fr; }
+        .screens { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4mm; height: calc(100% - 16mm); }
+        .screen {
+            min-height: 0;
+            display: grid;
+            grid-template-rows: 1fr auto;
+            border: 1px solid var(--line);
+            border-radius: 2mm;
+            overflow: hidden;
+            background: var(--bone);
+        }
+        .screen-image {
+            min-height: 0;
+            display: grid;
+            place-items: center;
+            background: var(--cream);
+            border-bottom: 1px solid var(--line);
+            color: var(--muted);
+            font: 700 11pt/1.3 var(--mono);
+        }
+        .screen-image img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+        .screen figcaption { padding: 2mm 3mm; color: var(--olive); font: 700 11pt/1.25 var(--mono); }
+        .chart-area { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; align-items: center; }
+        .donut { width: 100%; max-height: 70mm; }
+        .legend { display: grid; gap: 2mm; font: 700 10pt/1.3 var(--mono); color: var(--muted); }
+        .legend span { display: flex; align-items: center; gap: 2mm; }
+        .dot { width: 3mm; height: 3mm; border-radius: 50%; flex: none; }
+        .uat-note { margin: 2mm 0 3mm; font: 700 10pt/1.3 var(--mono); color: var(--muted); }
+        .findings { padding-left: 5mm; margin: 0; font-size: 14pt; line-height: 1.4; }
+        .findings li + li { margin-top: 2mm; }
+        .footer {
+            display: grid;
+            place-items: center;
+            background: var(--olive);
+            color: var(--cream);
+            border-radius: 2mm;
+            font: 700 12pt/1.3 var(--mono);
+            letter-spacing: .06em;
+            text-align: center;
+        }
+        @media screen {
+            body { padding: 8mm 0; }
+            .poster { box-shadow: 0 3mm 12mm rgb(47 50 30 / 18%); }
+        }
+        @media print {
+            html, body { width: 594mm; height: 841mm; background: var(--bone); }
+            .poster { margin: 0; break-inside: avoid; page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+<main class="poster">
+    <section class="logos" aria-label="Official logos">
+        <div class="logo-slot">[Malaysia Madani]</div>
+        <div class="logo-slot">[UPSI]</div>
+        <div class="logo-slot">[META]</div>
+        <div class="logo-slot">[EDGE]</div>
+        <div class="logo-slot">[ie-RIICH 2027]</div>
+        <div class="logo-slot">[SDG 8: Decent Work &amp; Economic Growth]</div>
+    </section>
+
+    <header class="hero">
+        <div>
+            <p class="kicker mono">Final Year Project · Software Engineering</p>
+            <h1>FOTOOK</h1>
+            <p class="hero-subtitle">PHOTOGRAPHER BOOKING &amp; PORTFOLIO DISCOVERY WITH AI IMAGE RECOMMENDATION</p>
+        </div>
+        <aside class="author">
+            <div class="portrait">Author<br>photo</div>
+            <div>
+                <h2>AHMAD LUQMAN BIN MOHAMAD AMRI</h2>
+                <p class="mono">Matric No. D20231106357</p>
+                <p>AC10 - Software Engineering</p>
+                <p>Supervisor: Dr. Ahmad Uzair Bin Mazlan</p>
+                <p>Faculty of Computing &amp; META-Technology, UPSI</p>
+            </div>
+        </aside>
+    </header>
+
+    <section class="card abstract">
+        <h2 class="section-title">Abstract</h2>
+        <p>Booking a freelance photographer in Malaysia often relies on informal social media channels, leading to unverified talent, inconsistent pricing, and payment risks without structured dispute resolution. This project presents FoTook, a Progressive Web Application (PWA) that connects customers with verified photographers through AI-assisted image recommendation, transparent package booking, and escrow-protected online payments via ToyyibPay. Payments are securely held until session completion, with a 3-day automatic refund safeguard if a photographer does not confirm, alongside printable booking receipts and evidence-based complaint handling. Developed using the Iterative Incremental Model on Laravel and Supabase PostgreSQL, FoTook streamlines end-to-end photography booking for clients and creative professionals while supporting SDG 8 (Decent Work and Economic Growth).</p>
+    </section>
+
+    <div class="row">
+        <section class="card">
+            <h2 class="section-title">Problem Statement</h2>
+            <div class="points">
+                <article class="point">
+                    <span class="point-mark" aria-hidden="true">!</span>
+                    <div><h3>Unverified Photographers &amp; Trust Gap</h3><p>Customers struggle to verify photographer credibility, portfolios, and pricing consistency on social media platforms.</p></div>
+                </article>
+                <article class="point">
+                    <span class="point-mark" aria-hidden="true">!</span>
+                    <div><h3>Unsafe Direct Payments</h3><p>Upfront transfers expose clients to no-shows and cancellations with no escrow protection or formal refund safeguard.</p></div>
+                </article>
+                <article class="point">
+                    <span class="point-mark" aria-hidden="true">!</span>
+                    <div><h3>Fragmented Booking &amp; Disputes</h3><p>Scheduling, receipts, reviews, and complaints are scattered across chat apps without centralized tracking.</p></div>
+                </article>
+            </div>
+        </section>
+        <section class="card objectives">
+            <h2 class="section-title">Objectives</h2>
+            <div class="points">
+                <article class="point"><span class="point-mark">1</span><p>To identify key challenges in trust, payment safety, and booking management within the freelance photography marketplace.</p></article>
+                <article class="point"><span class="point-mark">2</span><p>To design and develop FoTook, a PWA featuring verified profiles, AI image recommendation, ToyyibPay escrow payments, printable receipts, and dispute resolution.</p></article>
+                <article class="point"><span class="point-mark">3</span><p>To evaluate system functionality and usability through User Acceptance Testing (UAT).</p></article>
+            </div>
+        </section>
+    </div>
+
+    <div class="row method-row">
+        <section class="card">
+            <h2 class="section-title">Methodology</h2>
+            <div class="flow" aria-label="Iterative Incremental Model, four increments">
+                <article class="step"><strong>01</strong><p>Auth, Roles (Customer/Photographer/Admin) &amp; Verification</p></article>
+                <article class="step"><strong>02</strong><p>Discovery, AI Image Recommendation, Packages &amp; Slots</p></article>
+                <article class="step"><strong>03</strong><p>ToyyibPay Escrow, 3-Day Auto-Refund &amp; Printable Receipt</p></article>
+                <article class="step"><strong>04</strong><p>Reviews, Complaint/Dispute Workflow &amp; Admin Moderation</p></article>
+            </div>
+            <p class="stack-label">TECH STACK</p>
+            <div class="stack">
+                <span>Laravel</span><span>PHP 8.x</span><span>Supabase (PostgreSQL &amp; Storage)</span>
+                <span>ToyyibPay API</span><span>Google Maps API</span><span>AI Image API</span><span>PWA</span>
+            </div>
+        </section>
+        <section class="card commercial">
+            <h2 class="section-title">Commercialization Potential</h2>
+            <div class="points">
+                <article class="point"><span class="point-mark">%</span><div><h3>5% Platform Service Fee</h3><p>Built directly into the checkout flow for sustainable recurring revenue.</p></div></article>
+                <article class="point"><span class="point-mark">2</span><div><h3>Target Market</h3><p>Freelance photographers, wedding/event clients, graduation shoots, and campus organizations across Malaysia.</p></div></article>
+                <article class="point"><span class="point-mark">3</span><div><h3>Scalability</h3><p>Expandable to studio rentals, videography, and verified creative agencies.</p></div></article>
+            </div>
+        </section>
+    </div>
+
+    <div class="row bottom-row">
+        <section class="card">
+            <h2 class="section-title">User Interfaces</h2>
+            <div class="screens">
+                <!-- Replace the screen-image content with <img src="landing.png" alt="Landing page">. -->
+                <figure class="screen"><div class="screen-image">[Landing screenshot]</div><figcaption>Landing Page (Scroll Collage Hero)</figcaption></figure>
+                <!-- Replace the screen-image content with <img src="discover.png" alt="Discover photographers">. -->
+                <figure class="screen"><div class="screen-image">[Discover screenshot]</div><figcaption>Discover Photographers (Blue Verified Badges)</figcaption></figure>
+                <!-- Replace the screen-image content with <img src="receipt.png" alt="Payment receipt">. -->
+                <figure class="screen"><div class="screen-image">[Receipt screenshot]</div><figcaption>Escrow Payment Receipt (1/1 Printable)</figcaption></figure>
+                <!-- Replace the screen-image content with <img src="dashboard.png" alt="Photographer dashboard">. -->
+                <figure class="screen"><div class="screen-image">[Dashboard screenshot]</div><figcaption>Photographer Dashboard (Analytics &amp; Requests)</figcaption></figure>
+            </div>
+        </section>
+        <section class="card">
+            <h2 class="section-title">Result &amp; Findings</h2>
+            <div class="chart-area">
+                <!-- Illustrative equal segments only. Replace dash lengths and rotations with actual UAT proportions. -->
+                <svg class="donut" viewBox="0 0 160 160" role="img" aria-label="Illustrative UAT chart, data pending">
+                    <g fill="none" stroke-width="24" transform="rotate(-90 80 80)">
+                        <circle cx="80" cy="80" r="60" pathLength="100" stroke="#4F5330" stroke-dasharray="24 76"/>
+                        <circle cx="80" cy="80" r="60" pathLength="100" stroke="#E85D26" stroke-dasharray="24 76" transform="rotate(90 80 80)"/>
+                        <circle cx="80" cy="80" r="60" pathLength="100" stroke="#1D4ED8" stroke-dasharray="24 76" transform="rotate(180 80 80)"/>
+                        <circle cx="80" cy="80" r="60" pathLength="100" stroke="#8A8D6F" stroke-dasharray="24 76" transform="rotate(270 80 80)"/>
+                    </g>
+                    <text x="80" y="85" text-anchor="middle" fill="#4F5330" font-family="Barlow Condensed, sans-serif" font-size="22" font-weight="800">UAT</text>
+                </svg>
+                <div class="legend">
+                    <span><i class="dot" style="background:#4F5330"></i>Group 1 · [X]</span>
+                    <span><i class="dot" style="background:#E85D26"></i>Group 2 · [X]</span>
+                    <span><i class="dot" style="background:#1D4ED8"></i>Group 3 · [X]</span>
+                    <span><i class="dot" style="background:#8A8D6F"></i>Group 4 · [X]</span>
+                </div>
+            </div>
+            <p class="uat-note">Illustrative chart · Replace with UAT data</p>
+            <ul class="findings">
+                <li>Method: User Acceptance Testing (UAT) – Black-Box Testing</li>
+                <li>Appointed Users: [X] Users (Customers, Photographers &amp; Admin)</li>
+                <li>Test Coverage: [X] Test Cases — [100%] Pass Rate</li>
+            </ul>
+        </section>
+    </div>
+    <footer class="footer">FACULTY OF COMPUTING &amp; META-TECHNOLOGY • UNIVERSITI PENDIDIKAN SULTAN IDRIS • 2026</footer>
+</main>
+</body>
+</html>

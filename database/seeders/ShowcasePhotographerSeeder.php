@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 class ShowcasePhotographerSeeder extends Seeder
 {
     /**
-     * Add a small, repeatable set of public demo photographers for marketplace QA.
+     * Add a small, repeatable set of public photographer profiles for marketplace QA.
      */
     public function run(): void
     {
@@ -20,7 +20,7 @@ class ShowcasePhotographerSeeder extends Seeder
                 'email' => 'demo.photographer.aisha@fotook.test',
                 'location' => 'Kuala Lumpur, Malaysia',
                 'specialties' => ['Portraits', 'Editorial'],
-                'bio' => 'Demo portrait and editorial photographer, available for thoughtful studio and outdoor sessions.',
+                'bio' => 'Portrait and editorial photographer, available for thoughtful studio and outdoor sessions.',
                 'years_experience' => 6,
                 'package_name' => 'Portrait Story',
                 'package_description' => 'A relaxed portrait session with a curated set of edited images.',
@@ -39,7 +39,7 @@ class ShowcasePhotographerSeeder extends Seeder
                 'email' => 'demo.photographer.daniel@fotook.test',
                 'location' => 'Johor Bahru, Johor, Malaysia',
                 'specialties' => ['Weddings', 'Events'],
-                'bio' => 'Demo wedding and event photographer focused on candid moments and warm, natural color.',
+                'bio' => 'Wedding and event photographer focused on candid moments and warm, natural color.',
                 'years_experience' => 8,
                 'package_name' => 'Celebration Day',
                 'package_description' => 'Event coverage with edited highlights delivered in an online gallery.',
@@ -58,7 +58,7 @@ class ShowcasePhotographerSeeder extends Seeder
                 'email' => 'demo.photographer.mei@fotook.test',
                 'location' => 'George Town, Penang, Malaysia',
                 'specialties' => ['Editorial', 'Commercial'],
-                'bio' => 'Demo commercial and editorial photographer drawn to architecture, texture, and everyday stories.',
+                'bio' => 'Commercial and editorial photographer drawn to architecture, texture, and everyday stories.',
                 'years_experience' => 5,
                 'package_name' => 'Editorial Collection',
                 'package_description' => 'A creative half-day shoot for editorial, product, or brand stories.',

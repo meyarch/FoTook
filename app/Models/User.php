@@ -2,19 +2,20 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role', 'status', 'phone', 'avatar_url'])]
+#[Fillable(['name', 'email', 'password', 'role', 'status', 'phone', 'avatar_url', 'google_id', 'email_verified_at'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -31,6 +32,13 @@ class User extends Authenticatable
             'suspended_until' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(fn (?string $url): ?string => $url
+            ? $url.(str_contains($url, '?') ? '&' : '?').'v='.($this->updated_at?->timestamp ?? 0)
+            : null);
     }
 
     public function photographerProfile(): HasOne
@@ -66,5 +74,10 @@ class User extends Authenticatable
     public function verifications(): HasMany
     {
         return $this->hasMany(PhotographerVerification::class, 'photographer_id');
+    }
+
+    public function photographerReviews(): HasMany
+    {
+        return $this->hasMany(Review::class, 'photographer_id');
     }
 }

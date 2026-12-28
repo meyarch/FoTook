@@ -509,3 +509,23 @@ body.customer-profile-page { color: #355744; background: var(--palette-cream); }
 .save-button { border-color: var(--palette-blue); background: var(--palette-blue); }
 .save-button:hover { background: #3568A6; }
 .save-button:focus-visible, .icon-button:focus-visible, .nav-link:focus-visible, .logout-link:focus-visible { outline-color: var(--palette-sky); }
+
+.verified-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: fit-content;
+    padding: 4px 8px;
+    border: 1px solid rgb(255 255 255 / 20%);
+    border-radius: 999px;
+    background: #1d4ed8;
+    color: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .025em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+.verified-badge svg {color: #fff;stroke: currentColor;background: transparent}

@@ -1,8 +1,9 @@
 <section class="panel">
-    <label class="search-box table-search"><span>⌕</span><input type="search" placeholder="Search booking, customer, or photographer" data-table-search></label>
+    @include('website-pages.partials.listing-toolbar', ['listingRoute' => 'admin.bookings'])
+    <p class="admin-booking-count">Showing {{ $bookings->count() }} of {{ $bookingTotal }} bookings</p>
     <div class="table-wrap">
-        <table data-filter-table>
-            <thead><tr><th>Booking</th><th>Customer</th><th>Photographer</th><th>Date</th></tr></thead>
+        <table>
+            <thead><tr><th>Booking</th><th>Customer</th><th>Photographer</th><th>Date</th><th>Payment</th></tr></thead>
             <tbody>
                 @forelse($bookings as $booking)
                     <tr>
@@ -10,13 +11,21 @@
                         <td>{{ $booking->customer->name }}</td>
                         <td>{{ $booking->photographer->name }}</td>
                         <td>{{ $booking->session_starts_at->format('M j, Y') }}</td>
+                        <td>@include('website-pages.partials.payment-badge', ['status' => $booking->payment_status, 'label' => $booking->paymentLabel()])</td>
                     </tr>
                 @empty
-                    <tr><td colspan="4">No bookings yet.</td></tr>
+                    <tr><td colspan="5">
+                        @if ($listing['active'])
+                            @include('website-pages.partials.listing-empty', ['listingRoute' => 'admin.bookings'])
+                        @else
+                            No bookings yet.
+                        @endif
+                    </td></tr>
                 @endforelse
             </tbody>
         </table>
     </div>
+    @include('website-pages.partials.listing-pagination', ['records' => $bookings])
 </section>
 
 @foreach($bookings as $booking)
@@ -32,7 +41,7 @@
             <div><dt>Package price</dt><dd>{{ $booking->currency }} {{ number_format((float)$booking->subtotal, 2) }}</dd></div>
             <div><dt>Service fee</dt><dd>{{ $booking->currency }} {{ number_format((float)$booking->platform_fee, 2) }}</dd></div>
             <div><dt>Total</dt><dd>{{ $booking->currency }} {{ number_format((float)$booking->subtotal + (float)$booking->platform_fee, 2) }}</dd></div>
-            <div><dt>Escrow</dt><dd>{{ ucfirst($booking->payment_status) }}</dd></div>
+            <div><dt>Payment</dt><dd>{{ $booking->paymentLabel() }}</dd></div>
             <div><dt>Booking status</dt><dd>{{ $booking->status === 'rejected_expired' ? 'Rejected (Expired)' : ucfirst($booking->status) }}</dd></div>
             @if($booking->expires_at)<div><dt>Request expires</dt><dd>{{ $booking->expires_at->format('M j, Y · g:i A') }}</dd></div>@endif
         </dl>

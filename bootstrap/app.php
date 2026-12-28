@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin', 'superadmin' => '/admin/dashboard',
             default => '/customer/discover',
         });
+        $middleware->validateCsrfTokens(except: [
+            'payments/toyyibpay/callback',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

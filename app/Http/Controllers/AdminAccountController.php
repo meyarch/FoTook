@@ -3,11 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\ImageOptimizerService;
+use App\Services\SupabaseStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 
 class AdminAccountController extends Controller
 {
@@ -50,19 +54,6 @@ class AdminAccountController extends Controller
         return back()->with('status', "{$user->name}'s account is active.");
     }
 
-    public function update(Request $request, User $user): RedirectResponse
-    {
-        $this->ensureManageable($user);
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'role' => ['required', Rule::in(['customer', 'photographer', 'admin'])],
-        ]);
-        $user->update($data);
-
-        return back()->with('status', "{$user->name}'s account was updated.");
-    }
-
     public function delete(User $user): RedirectResponse
     {
         $this->ensureManageable($user);
@@ -81,22 +72,56 @@ class AdminAccountController extends Controller
     }
 
     public function createAdmin(Request $request): RedirectResponse
+{
+    $validated = $request->validate([
+        'name' => ['required', 'string', 'max:255'],
+        'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+    ]);
+
+    $user = User::create([
+        'name' => $validated['name'],
+        'email' => $validated['email'],
+        'role' => 'admin',
+        'status' => 'active',
+        'email_verified_at' => now(),
+        'password' => Hash::make(Str::random(32)),
+    ]);
+
+    $token = Password::broker()->createToken($user);
+    $user->sendPasswordResetNotification($token);
+
+    return back()->with(
+        'status',
+        "Admin account created for {$user->email}. A password-setup email has been sent."
+    );
+}
+
+    public function updateOwnProfile(Request $request, SupabaseStorageService $storage, ImageOptimizerService $optimizer): RedirectResponse
     {
-        $validated = $request->validate([
+        $user = $request->user();
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
-        User::query()->create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-            'role' => 'admin',
-            'status' => 'active',
-        ]);
+        if ($request->hasFile('avatar')) {
+            $oldAvatar = $user->avatar_url;
+            $data['avatar_url'] = $storage->upload(
+                'profiles/'.$user->id.'/avatar-'.Str::uuid().'.webp',
+                $optimizer->optimize($request->file('avatar')->getRealPath(), 512),
+                'image/webp',
+            );
+        } else {
+            $oldAvatar = null;
+        }
+        unset($data['avatar']);
+        $user->update($data);
+        if ($oldAvatar && $oldAvatar !== $data['avatar_url']) {
+            $storage->delete($oldAvatar);
+        }
 
-        return back()->with('status', 'Administrator account created.');
+        return back()->with('status', 'Profile updated.');
     }
 
     private function ensureManageable(User $user): void

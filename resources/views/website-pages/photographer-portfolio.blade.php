@@ -1,26 +1,30 @@
-@if ($errors->any())
-    <div class="notice validation-error bg-red-50 border border-red-200 text-red-800" role="alert">
-        <ul>
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
-
-<section class="panel">
-    <div class="panel-heading"><div><span class="eyebrow">Selected work</span><h2>Portfolio</h2></div></div>
+<dialog class="portfolio-upload-dialog" id="portfolio-upload-dialog" data-portfolio-upload-dialog data-open-on-error="{{ $errors->any() ? 'true' : 'false' }}" aria-labelledby="portfolio-upload-title">
+    <div class="portfolio-upload-modal">
+        <header class="portfolio-upload-modal-head">
+            <div><span class="eyebrow">Selected work</span><h2 id="portfolio-upload-title">Upload photos</h2></div>
+            <form method="dialog"><button class="portfolio-modal-close" type="submit" aria-label="Close upload dialog">×</button></form>
+        </header>
+        @if ($errors->any())
+            <div class="notice validation-error bg-red-50 border border-red-200 text-red-800" role="alert">
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
     <form id="portfolio-upload" class="form-grid" method="POST" enctype="multipart/form-data" action="{{ route('photographer.portfolio.store') }}">
         @csrf
         <label class="field"><span>Optional title for all photos</span><input name="title" value="{{ old('title') }}"></label>
         <label class="field field-wide"><span>Description</span><textarea name="description">{{ old('description') }}</textarea></label>
         <label data-photo-drop class="field field-wide portfolio-drop-zone">
-            <span data-photo-drop-label>Drop photos here or choose files (up to 20)</span>
+            <span data-photo-drop-label>Drop photos here or choose files (up to 20, 25 MB each)</span>
             <input data-photo-files type="file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple required>
         </label>
         <button class="button button-dark" type="submit">Upload photos</button>
     </form>
-</section>
+</div>
+</dialog>
 <section class="panel">
     <div class="portfolio-manage-grid">
         @foreach($portfolioItems as $item)

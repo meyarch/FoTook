@@ -1,1 +1,51 @@
-<section class="main-column"><div class="section-title-row"><div><span class="eyebrow">Keep sessions on track</span><h2>Your bookings</h2></div></div>@forelse($bookings as $booking)<article class="panel progress-panel"><div class="panel-heading"><div><span class="eyebrow">{{ $booking->reference }} · {{ $booking->customer->name }}</span><h2>{{ $booking->package_name }} · {{ $booking->session_starts_at->format('M j, Y') }}</h2></div><span class="status status-blue">{{ ucfirst($booking->status) }} · escrow {{ $booking->payment_status }}</span></div><div class="timeline photographer-timeline">@foreach(['confirmed'=>'Confirmed','preparation'=>'Preparation','session'=>'Photography Session','editing'=>'Editing','delivered'=>'Photos Delivered'] as $stage=>$label)<div class="{{ array_search($stage, ['confirmed','preparation','session','editing','delivered'], true) < array_search($booking->status, ['confirmed','preparation','session','editing','delivered'], true) ? 'done' : ($booking->status === $stage ? 'current' : '') }}"><i>{{ $stage === $booking->status ? '•' : '✓' }}</i><span>{{ $label }}</span></div>@endforeach</div>@if(in_array($booking->status,['confirmed','preparation','session','editing','delivered']))<div class="progress-actions"><form method="POST" action="{{ route('photographer.bookings.progress',$booking) }}">@csrf<input type="hidden" name="direction" value="previous"><button class="button button-outline" type="submit">← Previous</button></form>@if($booking->status !== 'delivered')<form method="POST" action="{{ route('photographer.bookings.progress',$booking) }}">@csrf<input type="hidden" name="direction" value="next"><button class="button button-dark" type="submit">Mark next stage →</button></form>@endif</div>@endif</article>@empty<div class="empty-state"><strong>No active bookings.</strong><span>Accepted sessions will appear here.</span></div>@endforelse</section>
+<section class="main-column">
+    <div class="section-title-row"><div><span class="eyebrow">Keep sessions on track</span><h2>Your bookings</h2></div></div>
+    @include('website-pages.partials.listing-toolbar', ['listingRoute' => 'photographer.bookings'])
+    @php
+        $stages = ['confirmed' => 'Confirmed', 'preparation' => 'Preparation', 'session' => 'Photography Session', 'editing' => 'Editing', 'delivered' => 'Photos Delivered'];
+    @endphp
+    @forelse ($bookings as $booking)
+        <article class="panel progress-panel">
+            <div class="panel-heading">
+                <div><span class="eyebrow">{{ $booking->reference }} · {{ $booking->customer->name }}</span><h2>{{ $booking->package_name }} · {{ $booking->session_starts_at->format('M j, Y') }}</h2></div>
+                @include('website-pages.partials.payment-badge', ['status' => $booking->payment_status, 'label' => ucwords(str_replace('_', ' ', $booking->status)).' · '.$booking->paymentLabel()])
+            </div>
+            @php
+                $mapQuery = $booking->session_latitude !== null && $booking->session_longitude !== null
+                    ? $booking->session_latitude.','.$booking->session_longitude
+                    : $booking->location;
+                $mapsUrl = $mapQuery ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($mapQuery) : null;
+            @endphp
+            <div class="booking-details-row">
+                <div class="booking-detail"><span>Shoot date &amp; time</span><strong>{{ $booking->session_starts_at?->format('M j, Y · g:i A') ?? 'Not scheduled' }}</strong></div>
+                <div class="booking-detail"><span>Location</span><strong>{{ $booking->location ?: 'Location not provided' }}</strong>@if ($mapsUrl)<a class="booking-map-link" href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer">Open in Maps ↗</a>@endif</div>
+                <div class="booking-detail"><span>Amount</span><strong>MYR {{ number_format((float) $booking->subtotal + (float) $booking->platform_fee, 2) }}</strong></div>
+            </div>
+            @if (filled(trim((string) $booking->customer_notes)))
+                <p class="booking-customer-notes"><strong>Customer notes:</strong> {{ $booking->customer_notes }}</p>
+            @endif
+            @if (isset($stages[$booking->status]))
+                <div class="timeline photographer-timeline">
+                    @foreach ($stages as $stage => $label)
+                        <div class="{{ array_search($stage, array_keys($stages), true) < array_search($booking->status, array_keys($stages), true) ? 'done' : ($booking->status === $stage ? 'current' : '') }}">
+                            <i>{{ $stage === $booking->status ? '•' : '✓' }}</i><span>{{ $label }}</span>
+                        </div>
+                    @endforeach
+                </div>
+                <div class="progress-actions">
+                    <form method="POST" action="{{ route('photographer.bookings.progress', $booking) }}">@csrf<input type="hidden" name="direction" value="previous"><button class="button button-outline" type="submit">← Previous</button></form>
+                    @if ($booking->status !== 'delivered')
+                        <form method="POST" action="{{ route('photographer.bookings.progress', $booking) }}">@csrf<input type="hidden" name="direction" value="next"><button class="button button-dark" type="submit">Mark next stage →</button></form>
+                    @endif
+                </div>
+            @endif
+        </article>
+    @empty
+        @if ($listing['active'])
+            @include('website-pages.partials.listing-empty', ['listingRoute' => 'photographer.bookings'])
+        @else
+            <div class="empty-state"><strong>No active bookings.</strong><span>Accepted sessions will appear here.</span></div>
+        @endif
+    @endforelse
+    @include('website-pages.partials.listing-pagination', ['records' => $bookings])
+</section>

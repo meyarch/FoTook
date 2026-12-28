@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 class CustomerPageDemoSeeder extends Seeder
 {
     /**
-     * Populate the default demo customer's bookings and complaints pages.
+     * Populate the default customer's bookings and complaints pages.
      */
     public function run(): void
     {
@@ -32,8 +32,8 @@ class CustomerPageDemoSeeder extends Seeder
         $releaseCase = $this->createBooking($customer, $mei, 'Editorial Collection', 'FT-CUST-RELEASE-COMPLAINT', 'disputed', 'disputed', -6);
         $completed = $this->createBooking($customer, $mei, 'Editorial Collection', 'FT-CUST-COMPLETE', 'completed', 'released', -9);
 
-        $this->createComplaint($customer, $admin, $refundCase, 'CMT-CUST-REFUND', 'Poor photo quality', 'Demo complaint for the refund decision.', 'demo-workflows/evidence/customer-complaint-refund.txt');
-        $this->createComplaint($customer, $admin, $releaseCase, 'CMT-CUST-RELEASE', 'Late delivery', 'Demo complaint for the payment release decision.', 'demo-workflows/evidence/customer-complaint-release.txt');
+        $this->createComplaint($customer, $admin, $refundCase, 'CMT-CUST-REFUND', 'Poor photo quality', 'Customer requests a refund after the session.', 'demo-workflows/evidence/customer-complaint-refund.txt');
+        $this->createComplaint($customer, $admin, $releaseCase, 'CMT-CUST-RELEASE', 'Late delivery', 'Complaint reviewed and payment released to the photographer.', 'demo-workflows/evidence/customer-complaint-release.txt');
 
         Review::query()->updateOrCreate(
             ['booking_id' => $completed->id],
@@ -41,7 +41,7 @@ class CustomerPageDemoSeeder extends Seeder
                 'customer_id' => $customer->id,
                 'photographer_id' => $mei->id,
                 'rating' => 5,
-                'comment' => 'Demo review: clear communication and beautiful finished work.',
+                'comment' => 'Clear communication and beautiful finished work.',
             ],
         );
     }
@@ -62,7 +62,7 @@ class CustomerPageDemoSeeder extends Seeder
                 'session_starts_at' => $startsAt,
                 'session_ends_at' => $startsAt->copy()->addMinutes($package->duration_minutes),
                 'location' => $photographer->photographerProfile->location,
-                'customer_notes' => 'Default customer demo booking: '.$reference.'. Safe to resolve while testing.',
+                'customer_notes' => 'Booking note for '.$reference.'.',
                 'subtotal' => $subtotal,
                 'platform_fee' => $fee,
                 'currency' => 'MYR',

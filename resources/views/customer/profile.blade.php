@@ -3,8 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#173b63">
+    <meta name="theme-color" content="#FFFDF3">
     <title>My Profile · FoTook</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/customer-profile.css') }}">
 </head>
 <body class="customer-profile-page">

@@ -43,8 +43,8 @@ class DemoWorkflowSeeder extends Seeder
             $this->createBooking($customer, $aisha, 'Portrait Story', 'FT-WF-REFUNDED', 'cancelled', 'refunded', 24),
         ];
 
-        $this->createComplaint($bookings[6], $customer, $admin, 'CMT-WF-REFUND', 'Poor photo quality', 'Demo case for approving a complaint and refunding the customer.', 'demo-workflows/evidence/complaint-refund.txt');
-        $this->createComplaint($bookings[7], $customer, $admin, 'CMT-WF-RELEASE', 'Late delivery', 'Demo case for rejecting a complaint and releasing payment to the photographer.', 'demo-workflows/evidence/complaint-release.txt');
+        $this->createComplaint($bookings[6], $customer, $admin, 'CMT-WF-REFUND', 'Poor photo quality', 'Customer requests a refund after the session.', 'demo-workflows/evidence/complaint-refund.txt');
+        $this->createComplaint($bookings[7], $customer, $admin, 'CMT-WF-RELEASE', 'Late delivery', 'Complaint reviewed and payment released to the photographer.', 'demo-workflows/evidence/complaint-release.txt');
 
         Review::query()->updateOrCreate(
             ['booking_id' => $bookings[8]->id],
@@ -52,7 +52,7 @@ class DemoWorkflowSeeder extends Seeder
                 'customer_id' => $customer->id,
                 'photographer_id' => $daniel->id,
                 'rating' => 5,
-                'comment' => 'Demo review: thoughtful direction and a smooth session from start to finish.',
+                'comment' => 'Thoughtful direction and a smooth session from start to finish.',
             ],
         );
     }
@@ -92,7 +92,7 @@ class DemoWorkflowSeeder extends Seeder
             $photographer->photographerProfile()->updateOrCreate([], [
                 'display_name' => $account['name'],
                 'location' => 'Kuala Lumpur, Malaysia',
-                'bio' => 'Demo profile for checking photographer verification, editing, and resubmission.',
+                'bio' => 'Photographer profile awaiting verification review.',
                 'years_experience' => 2,
                 'specialties' => ['Portraits'],
                 'verification_status' => $account['status'],
@@ -111,7 +111,7 @@ class DemoWorkflowSeeder extends Seeder
                     'submitted_at' => now()->subDays(3),
                     'reviewed_by' => $verificationStatus === 'rejected' ? $admin->id : null,
                     'reviewed_at' => $verificationStatus === 'rejected' ? now()->subDay() : null,
-                    'review_notes' => $verificationStatus === 'rejected' ? 'Demo rejection. Please upload a clearer credential before resubmitting.' : null,
+                    'review_notes' => $verificationStatus === 'rejected' ? 'Please upload a clearer credential before resubmitting.' : null,
                 ],
             );
         }
@@ -123,14 +123,14 @@ class DemoWorkflowSeeder extends Seeder
         $suspended->forceFill([
             'status' => 'suspended',
             'suspended_until' => now()->addDays(7),
-            'status_reason' => 'Demo account for the activate workflow.',
+            'status_reason' => 'This account can be reactivated by an administrator.',
         ])->save();
 
         $banned = $this->demoUser('Workflow Demo Banned Account', 'workflow.banned@fotook.test', 'customer');
         $banned->forceFill([
             'status' => 'banned',
             'suspended_until' => null,
-            'status_reason' => 'Demo account for account-management actions.',
+            'status_reason' => 'This account was disabled by an administrator.',
         ])->save();
 
         $this->demoUser('Workflow Demo Deletable Account', 'workflow.deletable@fotook.test', 'customer');
@@ -138,7 +138,7 @@ class DemoWorkflowSeeder extends Seeder
 
     private function seedDemoEvidence(): void
     {
-        Storage::put('demo-workflows/evidence/pending-verification.txt', 'Sample verification document for the FoTook workflow demo. No real personal data.');
+        Storage::put('demo-workflows/evidence/pending-verification.txt', 'Sample verification document for the FoTook workflow. No personal data.');
         Storage::put('demo-workflows/evidence/rejected-verification.txt', 'Sample rejected verification document for testing photographer resubmission.');
         Storage::put('demo-workflows/evidence/complaint-refund.txt', 'Sample complaint evidence for the refund resolution branch. No real customer data.');
         Storage::put('demo-workflows/evidence/complaint-release.txt', 'Sample complaint evidence for the payment release resolution branch. No real customer data.');
@@ -162,7 +162,7 @@ class DemoWorkflowSeeder extends Seeder
                 'session_starts_at' => $startsAt,
                 'session_ends_at' => $startsAt->copy()->addMinutes($package->duration_minutes),
                 'location' => $photographer->photographerProfile->location,
-                'customer_notes' => 'Workflow demo booking: '.$reference.'. Safe to change or resolve during testing.',
+                'customer_notes' => 'Booking note for '.$reference.'.',
                 'subtotal' => $subtotal,
                 'platform_fee' => $fee,
                 'currency' => 'MYR',

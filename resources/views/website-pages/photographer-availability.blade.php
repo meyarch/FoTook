@@ -19,7 +19,7 @@
     </section>
 
     <section class="panel availability-calendar-panel">
-        <div class="panel-heading"><div><span class="eyebrow">Works with both modes</span><h2>Date overrides</h2><p>Mark personal days unavailable. Booked days are locked automatically after payment.</p></div><label class="field month-picker"><span>Month</span><input type="month" name="month" value="{{ $availabilityMonth }}" data-calendar-month></label></div>
+        <div class="panel-heading"><div><span class="eyebrow">Works with both modes</span><h2>Date overrides</h2><p>Mark personal days unavailable. Booked days are locked automatically once you accept a booking.</p></div><label class="field month-picker"><span>Month</span><input type="month" name="month" value="{{ $availabilityMonth }}" data-calendar-month></label></div>
         <div class="calendar-legend"><span><i class="legend-open"></i> Open</span><span><i class="legend-unavailable"></i> Unavailable</span><span><i class="legend-booked"></i> Booked · locked</span></div>
         <div class="availability-calendar" role="group" aria-label="Unavailable date overrides">
             @foreach (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $weekday)<span class="calendar-weekday">{{ $weekday }}</span>@endforeach

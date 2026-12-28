@@ -10,7 +10,7 @@ Artisan::command('inspire', function () {
 
 Artisan::command('bookings:expire-pending', function (): void {
     $expired = \App\Models\Booking::expirePendingRequests();
-    $this->info("Expired {$expired} pending booking(s) and refunded escrow.");
-})->purpose('Expire unanswered paid booking requests and refund escrow');
+    $this->info("Expired {$expired} pending booking(s) and refunded payments.");
+})->purpose('Expire unanswered paid booking requests and refund payments');
 
 Schedule::command('bookings:expire-pending')->everyMinute()->withoutOverlapping();

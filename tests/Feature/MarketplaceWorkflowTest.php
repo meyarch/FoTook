@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class MarketplaceWorkflowTest extends TestCase
@@ -56,17 +56,17 @@ class MarketplaceWorkflowTest extends TestCase
             'photographer_id' => $photographer->id, 'package_id' => $package->id,
             'starts_at' => $slot->starts_at->toIso8601String(), 'location' => 'Kuala Lumpur',
         ])->assertRedirect(route('customer.payment'));
-        $this->post(route('customer.payment.submit'), ['payment_method' => 'card'])->assertRedirect(route('customer.bookings'));
-
-        $booking = Booking::query()->with('payments')->firstOrFail();
+        $booking = $this->completeCheckout(367.5);
+        $booking->load('payments');
         $this->assertSame('pending', $booking->status);
         $this->assertSame('held', $booking->payment_status);
         $this->assertSame('held', $booking->payments->first()->status);
         $this->assertSame(367.5, (float) $booking->subtotal + (float) $booking->platform_fee);
-        $this->assertSame('booked', $slot->fresh()->status);
+        $this->assertSame('available', $slot->fresh()->status);
         $this->post(route('customer.bookings.review', $booking), ['rating' => 5])->assertNotFound();
 
         $this->actingAs($photographer)->post(route('photographer.bookings.respond', $booking), ['decision' => 'accept'])->assertSessionHas('status');
+        $this->assertSame('booked', $slot->fresh()->status);
         foreach (['next', 'next', 'next', 'next'] as $direction) {
             $this->post(route('photographer.bookings.progress', $booking), ['direction' => $direction])->assertSessionHas('status');
         }
@@ -87,11 +87,10 @@ class MarketplaceWorkflowTest extends TestCase
     {
         [$customer, $photographer, $package, $slot] = $this->marketplaceFixture();
         $this->actingAs($customer)->post(route('customer.book.submit'), ['photographer_id' => $photographer->id, 'package_id' => $package->id, 'starts_at' => $slot->starts_at->toIso8601String(), 'location' => 'Kuala Lumpur']);
-        $this->post(route('customer.payment.submit'), ['payment_method' => 'fpx']);
-        $booking = Booking::query()->firstOrFail();
+        $booking = $this->completeCheckout(367.5);
 
         $this->actingAs($photographer)->post(route('photographer.bookings.respond', $booking), ['decision' => 'reject'])->assertSessionHas('status');
-        $this->assertSame('cancelled', $booking->fresh()->status);
+        $this->assertSame('rejected', $booking->fresh()->status);
         $this->assertSame('refunded', $booking->fresh()->payment_status);
         $this->assertSame('refunded', $booking->payments()->first()->status);
         $this->assertSame('available', $slot->fresh()->status);
@@ -99,11 +98,9 @@ class MarketplaceWorkflowTest extends TestCase
 
     public function test_complaint_freezes_escrow_and_admin_resolution_refunds_customer(): void
     {
-        Storage::fake('local');
         [$customer, $photographer, $package, $slot] = $this->marketplaceFixture();
         $this->actingAs($customer)->post(route('customer.book.submit'), ['photographer_id' => $photographer->id, 'package_id' => $package->id, 'starts_at' => $slot->starts_at->toIso8601String(), 'location' => 'Kuala Lumpur']);
-        $this->post(route('customer.payment.submit'), ['payment_method' => 'ewallet']);
-        $booking = Booking::query()->firstOrFail();
+        $booking = $this->completeCheckout(367.5);
         $this->actingAs($photographer)->post(route('photographer.bookings.respond', $booking), ['decision' => 'accept']);
         foreach (['next', 'next', 'next', 'next'] as $direction) {
             $this->post(route('photographer.bookings.progress', $booking), ['direction' => $direction]);
@@ -126,11 +123,9 @@ class MarketplaceWorkflowTest extends TestCase
 
     public function test_admin_can_reject_a_complaint_and_release_payment_to_photographer(): void
     {
-        Storage::fake('local');
         [$customer, $photographer, $package, $slot] = $this->marketplaceFixture();
         $this->actingAs($customer)->post(route('customer.book.submit'), ['photographer_id' => $photographer->id, 'package_id' => $package->id, 'starts_at' => $slot->starts_at->toIso8601String(), 'location' => 'Kuala Lumpur']);
-        $this->post(route('customer.payment.submit'), ['payment_method' => 'card']);
-        $booking = Booking::query()->firstOrFail();
+        $booking = $this->completeCheckout(367.5);
         $this->actingAs($photographer)->post(route('photographer.bookings.respond', $booking), ['decision' => 'accept']);
         foreach (['next', 'next', 'next', 'next'] as $direction) {
             $this->post(route('photographer.bookings.progress', $booking), ['direction' => $direction]);
@@ -149,7 +144,7 @@ class MarketplaceWorkflowTest extends TestCase
 
     public function test_verification_rejection_allows_resubmission_and_approval_unlocks_discovery(): void
     {
-        Storage::fake('local');
+        Http::fake();
         [$customer, $photographer] = $this->marketplaceFixture('pending');
         $this->actingAs($photographer)->post(route('photographer.verification.submit'), [
             'documents' => [UploadedFile::fake()->create('id.pdf', 100, 'application/pdf')],
@@ -168,7 +163,7 @@ class MarketplaceWorkflowTest extends TestCase
         $this->actingAs($customer)->get(route('customer.discover'))->assertOk()->assertSee($photographer->name);
     }
 
-    public function test_admin_can_create_edit_suspend_activate_and_delete_managed_users(): void
+    public function test_admin_can_create_suspend_activate_and_delete_managed_users(): void
     {
         $adminUser = User::factory()->create(['role' => 'admin', 'status' => 'active']);
         $this->actingAs($adminUser)->post(route('admin.accounts.create-admin'), [
@@ -177,16 +172,12 @@ class MarketplaceWorkflowTest extends TestCase
         $admin = User::query()->where('email', 'new-admin@example.test')->firstOrFail();
         $this->assertSame('admin', $admin->role);
 
-        $this->put(route('admin.accounts.update', $admin), ['name' => 'Updated Admin', 'email' => 'updated-admin@example.test', 'role' => 'admin'])->assertSessionHas('status');
-        $this->assertSame('Updated Admin', $admin->fresh()->name);
         $this->post(route('admin.accounts.suspend', $admin), ['suspended_until' => now()->addDay()->format('Y-m-d H:i:s'), 'reason' => 'Review'])->assertSessionHas('status');
         $this->assertSame('suspended', $admin->fresh()->status);
         $this->post(route('admin.accounts.activate', $admin))->assertSessionHas('status');
         $this->assertSame('active', $admin->fresh()->status);
 
         $customer = User::factory()->create(['role' => 'customer', 'status' => 'active']);
-        $this->put(route('admin.accounts.update', $customer), ['name' => 'Managed Customer', 'email' => $customer->email, 'role' => 'photographer'])->assertSessionHas('status');
-        $this->assertSame('photographer', $customer->fresh()->role);
         $this->post(route('admin.accounts.ban', $customer), ['reason' => 'Policy violation'])->assertSessionHas('status');
         $this->assertSame('banned', $customer->fresh()->status);
         $this->post(route('admin.accounts.activate', $customer))->assertSessionHas('status');
@@ -200,7 +191,7 @@ class MarketplaceWorkflowTest extends TestCase
 
     public function test_uploaded_images_are_tagged_and_ai_match_ranks_matching_portfolios(): void
     {
-        Storage::fake('public');
+        Http::fake();
         Config::set('services.clip.url', null);
         [$customer, $photographer] = $this->marketplaceFixture();
         $this->actingAs($photographer)->post(route('photographer.portfolio.store'), [
@@ -308,6 +299,38 @@ class MarketplaceWorkflowTest extends TestCase
         $this->post(route('customer.book.submit'), ['photographer_id' => $photographer->id, 'package_id' => $package->id, 'starts_at' => $slot->starts_at->toIso8601String(), 'location' => 'Kuala Lumpur'])->assertSessionHasErrors('starts_at');
     }
 
+    public function test_discovery_and_booking_respect_photographer_coverage(): void
+    {
+        [$customer, $photographer, $package, $slot] = $this->marketplaceFixture();
+        $photographer->photographerProfile()->update([
+            'latitude' => 3.139, 'longitude' => 101.6869, 'coverage_radius_km' => 30,
+        ]);
+        $distant = User::factory()->create(['role' => 'photographer', 'status' => 'active']);
+        $distant->photographerProfile()->create([
+            'display_name' => $distant->name, 'location' => 'Penang',
+            'latitude' => 5.4141, 'longitude' => 100.3288,
+            'coverage_radius_km' => 30, 'verification_status' => 'approved',
+        ]);
+
+        $this->actingAs($customer)->get(route('customer.discover', [
+            'location' => 'Kuala Lumpur', 'lat' => 3.139, 'lng' => 101.6869,
+        ]))->assertOk()->assertSee('0.0 KM AWAY')->assertDontSee($distant->name);
+
+        $booking = [
+            'photographer_id' => $photographer->id, 'package_id' => $package->id,
+            'starts_at' => $slot->starts_at->toIso8601String(), 'location' => 'Penang',
+            'session_latitude' => 5.4141, 'session_longitude' => 100.3288,
+        ];
+        $this->post(route('customer.book.submit'), $booking)->assertSessionHasErrors('location');
+
+        $booking['location'] = 'Kuala Lumpur';
+        $booking['session_latitude'] = 3.139;
+        $booking['session_longitude'] = 101.6869;
+        $this->post(route('customer.book.submit'), $booking)
+            ->assertRedirect(route('customer.payment'))
+            ->assertSessionHas('fotook.checkout.session_latitude', 3.139);
+    }
+
     /** @return array{User, User, PhotographerPackage, AvailabilitySlot} */
     private function marketplaceFixture(string $verificationStatus = 'approved'): array
     {
@@ -322,5 +345,30 @@ class MarketplaceWorkflowTest extends TestCase
         $slot = $photographer->availabilitySlots()->create(['starts_at' => $startsAt, 'ends_at' => $startsAt->copy()->addHour(), 'status' => 'available']);
 
         return [$customer, $photographer, $package, $slot];
+    }
+
+    private function completeCheckout(float $amount): Booking
+    {
+        $billCode = 'FT-TEST-BILL';
+        Http::fake(function ($request) use ($amount, $billCode) {
+            if (str_ends_with($request->url(), '/createBill')) {
+                return Http::response([['BillCode' => $billCode]]);
+            }
+            if (str_ends_with($request->url(), '/getBillTransactions')) {
+                return Http::response([[
+                    'billpaymentStatus' => '1',
+                    'billpaymentAmount' => number_format($amount, 2, '.', ''),
+                ]]);
+            }
+
+            return Http::response([]);
+        });
+
+        $this->post(route('customer.payment.submit'), ['payment_method' => 'card'])
+            ->assertRedirect(config('services.toyyibpay.base_url').'/'.$billCode);
+        $booking = Booking::query()->latest('id')->firstOrFail();
+        $this->post(route('payments.toyyibpay.callback'), ['billcode' => $billCode])->assertOk();
+
+        return $booking->fresh();
     }
 }

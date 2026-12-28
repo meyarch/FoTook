@@ -1,17 +1,68 @@
-<form class="discovery-toolbar" method="GET" action="{{ route('customer.discover') }}">
+<div class="discovery-control-row"><form class="discovery-toolbar" method="GET" action="{{ route('customer.discover') }}">
     <input type="hidden" name="view" value="{{ request('view', 'photographers') }}">
     <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" name="q" value="{{ request('q') }}" placeholder="Search by name, location, or style" aria-label="Search photographers"></label>
-    <label class="field"><span>State (Malaysia)</span><select name="location"><option value="">All states</option>@foreach ([
-        'Johor', 'Kedah', 'Kelantan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Penang', 'Perak', 'Perlis', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu', 'Kuala Lumpur', 'Putrajaya', 'Labuan'
-    ] as $state)<option value="{{ $state }}" @selected(request('location') === $state)>{{ $state }}</option>@endforeach</select></label>
+    @php($activeFilterCount = collect(['location', 'style', 'min_price', 'max_price', 'min_rating', 'available_on'])->filter(fn ($field) => request()->filled($field))->count())
+    <details class="discovery-filters" data-discovery-filters>
+        <summary class="button button-outline discovery-filters-trigger">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg>
+            Filters
+            @if ($activeFilterCount > 0)<span class="discovery-filter-count" aria-label="{{ $activeFilterCount }} active filters">{{ $activeFilterCount }}</span>@endif
+        </summary>
+        <div class="discovery-filters-popover">
+            <div class="discovery-filters-heading"><strong>Filter photographers</strong><span>Refine your search</span></div>
+            <div class="discovery-filters-grid">
+    @include('website-pages.partials.location-picker', [
+        'locationMode' => 'discover',
+        'locationValue' => request('location'),
+        'latitudeValue' => request('lat'),
+        'longitudeValue' => request('lng'),
+    ])
     <label class="field"><span>Style</span><select name="style"><option value="">Any style</option>@foreach (['Portraits', 'Events', 'Weddings', 'Editorial', 'Commercial'] as $style)<option @selected(request('style') === $style)>{{ $style }}</option>@endforeach</select></label>
     <label class="field"><span>Min price</span><input type="number" name="min_price" min="0" value="{{ request('min_price') }}" placeholder="0"></label>
     <label class="field"><span>Max price</span><input type="number" name="max_price" min="0" value="{{ request('max_price') }}" placeholder="Any"></label>
     <label class="field"><span>Min rating</span><select name="min_rating"><option value="">Any rating</option>@foreach([3,4,4.5] as $rating)<option value="{{ $rating }}" @selected((string)request('min_rating') === (string)$rating)>{{ $rating }}+</option>@endforeach</select></label>
     <label class="field"><span>Available on</span><input type="date" name="available_on" min="{{ now()->toDateString() }}" value="{{ request('available_on') }}"></label>
+            </div>
+            <div class="discovery-filters-footer">
+                <a class="button button-outline" href="{{ route('customer.discover') }}">Clear filters</a>
+                <button class="button button-dark" type="submit">Apply filters</button>
+            </div>
+        </div>
+    </details>
     <button class="button button-dark" type="submit">Search</button>
 </form>
-<div class="discovery-ai-actions"><details class="ai-match-panel"><summary class="button button-soft">✦ AI Match</summary><div class="ai-match-popover"><p>Upload a reference photo. FoTook matches subject, color, and visual style.</p><form data-ai-match method="POST" action="{{ route('customer.discover.match') }}" enctype="multipart/form-data" class="form-grid">@csrf<label class="field field-wide"><span>Reference image</span><input data-ai-reference type="file" name="reference_image" accept="image/jpeg,image/png,image/webp" required></label><div data-ai-detected hidden><strong>Detected subject: <span data-ai-subject></span></strong><label class="field"><span>Override subject (optional)</span><select name="subject_override"><option value="">Use detected subject</option>@foreach (\App\Services\SubjectClassifierService::SUBJECTS as $subject)<option>{{ $subject }}</option>@endforeach</select></label><strong>Detected vibe: <span data-ai-mood></span></strong><div data-ai-swatches class="ai-swatches"></div></div><button class="button button-dark" type="submit">Find matches</button><p data-ai-status class="ai-match-status" aria-live="polite"></p></form><div data-ai-results class="ai-match-results" aria-live="polite"></div></div></details></div>
+<div class="discovery-ai-actions">
+    <details class="ai-match-panel">
+        <summary class="button button-ai-match">✦ AI Match</summary>
+        <div class="ai-match-popover">
+            <p>Upload a reference photo. FoTook matches subject, color, and visual style.</p>
+            <p class="ai-match-filter-summary" data-ai-filter-summary hidden><span data-ai-filter-count></span> <a href="{{ route('customer.discover') }}">Clear filters</a></p>
+            <form data-ai-match method="POST" action="{{ route('customer.discover.match') }}" enctype="multipart/form-data" class="form-grid">
+                @csrf
+                <label class="field ai-match-upload">
+                    <span>Reference image</span>
+                    <span class="ai-match-file-row">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>
+                        <input data-ai-reference type="file" name="reference_image" accept="image/jpeg,image/png,image/webp" required>
+                    </span>
+                </label>
+                <div data-ai-detected class="ai-match-detection" hidden>
+                    <div class="ai-match-subject">
+                        <strong>Detected subject: <span data-ai-subject></span></strong>
+                        <label class="field"><span>Override subject (optional)</span><select name="subject_override"><option value="">Use detected subject</option>@foreach (\App\Services\SubjectClassifierService::SUBJECTS as $subject)<option>{{ $subject }}</option>@endforeach</select></label>
+                    </div>
+                    <div class="ai-match-vibe">
+                        <strong>Detected vibe: <span data-ai-mood></span></strong>
+                        <div data-ai-swatches class="ai-swatches"></div>
+                    </div>
+                </div>
+                <button class="button button-dark ai-match-submit" type="submit" data-ai-submit>Find matches</button>
+                <p data-ai-status class="ai-match-status" aria-live="polite"></p>
+            </form>
+            <div data-ai-results class="ai-match-results" aria-live="polite"></div>
+        </div>
+    </details>
+</div></div>
 <div class="filter-row"><span class="filter-label">{{ count($photographers) }} verified photographers</span><span class="results-count">Only approved, bookable profiles appear here.</span></div>
 <nav class="discover-view-tabs" aria-label="Choose discovery view">
     <a href="{{ request()->fullUrlWithQuery(['view' => 'photographers']) }}" @if (request('view') !== 'portfolios') aria-current="page" @endif>Photographers</a>
@@ -39,7 +90,7 @@
         @foreach ($photographers as $photographer)
             @php($profileUrl = route('customer.photographer', ['photographer_id' => $photographer['id']]))
             @php($bookUrl = route('customer.book', ['photographer_id' => $photographer['id']]))
-            <article class="photographer-card"><a class="photographer-image" href="{{ $profileUrl }}" style="background-image:url('{{ str_starts_with($photographer['photo'], 'http') ? $photographer['photo'] : 'https://images.unsplash.com/'.$photographer['photo'].'?auto=format&fit=crop&w=900&q=82' }}')"><span class="verified-tag">✓ Verified</span></a><div class="photographer-card-body"><div class="card-title-row"><a href="{{ $profileUrl }}"><h2>{{ $photographer['name'] }}</h2></a><span class="rating">★ {{ $photographer['rating'] }}</span></div><p class="muted-line">{{ $photographer['place'] }} <span>·</span> {{ $photographer['style'] }}</p><div class="card-meta"><span>{{ $photographer['reviews'] }} reviews</span><strong>from {{ $photographer['price'] }}</strong></div><div class="card-actions"><a class="button button-outline" href="{{ $profileUrl }}">View photographer</a><a class="button button-dark" href="{{ $bookUrl }}">Book</a></div></div></article>
+            <article class="photographer-card"><a class="photographer-image" href="{{ $profileUrl }}" style="background-image:url('{{ str_starts_with($photographer['photo'], 'http') ? $photographer['photo'] : 'https://images.unsplash.com/'.$photographer['photo'].'?auto=format&fit=crop&w=900&q=82' }}')"><span class="verified-tag">✓ Verified</span></a><div class="photographer-card-body"><div class="card-title-row"><a href="{{ $profileUrl }}"><h2>{{ $photographer['name'] }}</h2></a><span class="rating">★ {{ $photographer['rating'] }}</span></div><p class="muted-line">{{ $photographer['place'] }} <span>·</span> {{ $photographer['style'] }}</p>@if ($photographer['distance_km'] !== null)<p class="distance-badge">{{ number_format($photographer['distance_km'], 1) }} KM AWAY · COVERS {{ $photographer['coverage_radius_km'] }} KM</p>@endif<div class="card-meta"><span>{{ $photographer['reviews'] }} reviews</span><strong>from {{ $photographer['price'] }}</strong></div><div class="card-actions"><a class="button button-outline" href="{{ $profileUrl }}">View photographer</a><a class="button button-dark" href="{{ $bookUrl }}">Book</a></div></div></article>
         @endforeach
     </div>
 @endif

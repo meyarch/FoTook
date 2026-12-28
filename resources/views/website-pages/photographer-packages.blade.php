@@ -7,7 +7,7 @@
         @csrf
         <label class="field"><span>Name</span><input name="name" required maxlength="255"></label>
         <label class="field"><span>Price (MYR)</span><input type="number" name="price" min="1" max="1000000" step="0.01" required></label>
-        <label class="field"><span>Duration (minutes)</span><input type="number" name="duration_minutes" min="15" max="1440" required></label>
+        <label class="field"><span>Duration (hours)</span><select name="duration_hours" required><option value="">Choose hours</option>@for($hours = 1; $hours <= 24; $hours++)<option value="{{ $hours }}">{{ $hours }} {{ $hours === 1 ? 'hour' : 'hours' }}</option>@endfor</select></label>
         <label class="field"><span>Edited photos</span><input type="number" name="photo_count" min="0" max="10000"></label>
         <label class="field package-field-wide"><span>Description</span><textarea name="description" maxlength="2000"></textarea></label>
         <button class="button button-dark" type="submit">Add package</button>
@@ -24,7 +24,7 @@
                     @if($package->description)<p>{{ $package->description }}</p>@endif
                     <dl class="package-facts">
                         <div><dt>Price</dt><dd>MYR {{ number_format((float) $package->price, 2) }}</dd></div>
-                        <div><dt>Duration</dt><dd>{{ $package->duration_minutes }} min</dd></div>
+                        <div><dt>Duration</dt><dd>{{ $package->duration_hours_label }}</dd></div>
                         <div><dt>Edited photos</dt><dd>{{ $package->photo_count ?? '—' }}</dd></div>
                     </dl>
                 </div>
@@ -46,7 +46,7 @@
                     @csrf @method('PUT')
                     <label class="field"><span>Name</span><input name="name" value="{{ $package->name }}" required maxlength="255"></label>
                     <label class="field"><span>Price (MYR)</span><input type="number" name="price" min="1" max="1000000" step="0.01" value="{{ $package->price }}" required></label>
-                    <label class="field"><span>Duration (minutes)</span><input type="number" name="duration_minutes" min="15" max="1440" value="{{ $package->duration_minutes }}" required></label>
+                    <label class="field"><span>Duration (hours)</span><select name="duration_hours" required>@for($hours = 1; $hours <= 24; $hours++)<option value="{{ $hours }}" @selected($package->duration_minutes === $hours * 60)>{{ $hours }} {{ $hours === 1 ? 'hour' : 'hours' }}</option>@endfor @if($package->duration_minutes % 60 !== 0)<option value="{{ $package->duration_hours }}" selected>{{ $package->duration_hours_label }} (current)</option>@endif</select></label>
                     <label class="field"><span>Edited photos</span><input type="number" name="photo_count" min="0" max="10000" value="{{ $package->photo_count }}"></label>
                     <label class="field package-field-wide"><span>Description</span><textarea name="description" maxlength="2000">{{ $package->description }}</textarea></label>
                     <label class="package-active-toggle package-field-wide"><input type="checkbox" name="is_active" value="1" @checked($package->is_active)> <span>Available for booking</span></label>

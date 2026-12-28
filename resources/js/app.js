@@ -1,3 +1,70 @@
+import '../css/landing.css';
+import './landing.js';
+import './dashboard-charts.js';
+import './location-picker.js';
+
+if ('serviceWorker' in navigator && (window.isSecureContext || ['localhost', '127.0.0.1'].includes(window.location.hostname))) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch((error) => {
+            console.warn('FoTook offline support could not start:', error);
+        });
+    });
+}
+
+document.querySelectorAll('[data-notification-menu]').forEach((menu) => {
+    const toggle = menu.querySelector('[data-notification-toggle]');
+    const popover = menu.querySelector('[data-notification-popover]');
+    const close = () => {
+        popover.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+    };
+
+    toggle.addEventListener('click', () => {
+        popover.hidden = !popover.hidden;
+        toggle.setAttribute('aria-expanded', String(!popover.hidden));
+    });
+    document.addEventListener('pointerdown', (event) => {
+        if (!menu.contains(event.target)) close();
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') close();
+    });
+});
+
+document.querySelectorAll('[data-discovery-filters]').forEach((panel) => {
+    const trigger = panel.querySelector('summary');
+    const close = (restoreFocus = false) => {
+        if (!panel.open || panel.classList.contains('is-closing')) return;
+        panel.classList.add('is-closing');
+        const finish = () => {
+            panel.open = false;
+            panel.classList.remove('is-closing');
+            if (restoreFocus) trigger.focus();
+        };
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            finish();
+        } else {
+            window.setTimeout(finish, 140);
+        }
+    };
+
+    trigger.addEventListener('click', (event) => {
+        if (panel.open) {
+            event.preventDefault();
+            close();
+        }
+    });
+    document.addEventListener('pointerdown', (event) => {
+        if (!panel.contains(event.target)) close();
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && panel.open) {
+            event.preventDefault();
+            close(true);
+        }
+    });
+});
+
 document.querySelectorAll('[data-table-search]').forEach((input) => {
     input.addEventListener('input', () => {
         const query = input.value.trim().toLowerCase();
@@ -24,12 +91,32 @@ document.querySelectorAll('[data-account-dialog-open]').forEach((button) => {
     });
 });
 
+document.querySelectorAll('[data-copy-email]').forEach((button) => {
+    button.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(button.dataset.copyEmail);
+            button.textContent = 'Copied';
+            window.setTimeout(() => { button.textContent = 'Copy'; }, 1500);
+        } catch (error) {
+            console.error('Could not copy email:', error);
+        }
+    });
+});
+
 document.querySelectorAll('[data-package-dialog-open]').forEach((button) => {
     const dialog = document.getElementById(button.dataset.packageDialogOpen);
     button.addEventListener('click', () => dialog?.showModal());
     dialog?.addEventListener('click', (event) => {
         if (event.target === dialog) dialog.close();
     });
+});
+
+document.querySelectorAll('[data-portfolio-upload-dialog]').forEach((dialog) => {
+    document.querySelector('[data-portfolio-upload-open]')?.addEventListener('click', () => dialog.showModal());
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+    });
+    if (dialog.dataset.openOnError === 'true') dialog.showModal();
 });
 
 document.querySelectorAll('[data-complaint-workspace]').forEach((workspace) => {
@@ -56,6 +143,16 @@ document.querySelectorAll('[data-ai-match]').forEach((form) => {
     const swatches = form.querySelector('[data-ai-swatches]');
     const status = form.querySelector('[data-ai-status]');
     const results = form.parentElement.querySelector('[data-ai-results]');
+    const submit = form.querySelector('[data-ai-submit]');
+    const discoverForm = document.querySelector('.discovery-toolbar');
+    const filterSummary = form.parentElement.querySelector('[data-ai-filter-summary]');
+    const filterCount = form.parentElement.querySelector('[data-ai-filter-count]');
+    const filterNames = new Set(['q', 'location', 'lat', 'lng', 'style', 'min_price', 'max_price', 'min_rating', 'available_on']);
+    const submitLabel = submit.textContent;
+    const requestHeaders = () => ({
+        Accept: 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+    });
 
     const renderSwatches = (container, profile) => {
         container.replaceChildren();
@@ -67,13 +164,58 @@ document.querySelectorAll('[data-ai-match]').forEach((form) => {
         });
     };
     const readResponse = async (response) => {
-        const payload = await response.json().catch(() => ({}));
+        const body = await response.text();
+        let payload = {};
+        try {
+            payload = body ? JSON.parse(body) : {};
+        } catch {
+            payload = {};
+        }
         if (!response.ok) {
             const validationError = Object.values(payload.errors ?? {}).flat()[0];
-            throw new Error(validationError || payload.message || `Request failed (${response.status}).`);
+            throw new Error(validationError || payload.message || response.statusText || `Request failed (${response.status}).`);
         }
         return payload;
     };
+    const showError = (error, fallback) => {
+        console.error('AI Match request failed:', error);
+        status.classList.add('is-error');
+        status.textContent = `Could not analyze image: ${error.message || fallback}`;
+    };
+    const activeDiscoverFilters = () => {
+        if (!discoverForm) return [];
+        return [...new FormData(discoverForm)].filter(([name, value]) => filterNames.has(name) && String(value).trim() !== '');
+    };
+    const updateFilterSummary = () => {
+        const count = activeDiscoverFilters().length;
+        filterSummary.hidden = count === 0;
+        filterCount.textContent = `Filtered by ${count} active ${count === 1 ? 'filter' : 'filters'}.`;
+    };
+    const appendDiscoverFilters = (data) => {
+        activeDiscoverFilters().forEach(([name, value]) => data.set(name, value));
+    };
+    const clearDiscoverFilters = () => {
+        if (!discoverForm) return;
+        for (const name of filterNames) {
+            discoverForm.querySelectorAll(`[name="${name}"]`).forEach((input) => {
+                input.value = '';
+            });
+        }
+        const url = new URL(window.location.href);
+        filterNames.forEach((name) => url.searchParams.delete(name));
+        window.history.replaceState({}, '', url);
+        updateFilterSummary();
+    };
+    discoverForm?.addEventListener('input', updateFilterSummary);
+    discoverForm?.addEventListener('change', updateFilterSummary);
+    updateFilterSummary();
+
+    results.addEventListener('click', (event) => {
+        if (event.target.closest('[data-ai-clear-rerun]')) {
+            clearDiscoverFilters();
+            form.requestSubmit();
+        }
+    });
 
     file?.addEventListener('change', async () => {
         if (!file.files?.length) return;
@@ -81,31 +223,39 @@ document.querySelectorAll('[data-ai-match]').forEach((form) => {
         data.set('preview', '1');
         status.textContent = 'Analyzing reference photo…';
         try {
-            const response = await fetch(form.action, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
+            const response = await fetch(form.action, { method: 'POST', body: data, headers: requestHeaders() });
             const analysis = await readResponse(response);
-            subject.textContent = analysis.detected_subject;
-            mood.textContent = analysis.mood_label;
+            subject.textContent = analysis.detected_subject || 'Subject unavailable';
+            mood.textContent = analysis.mood_label || 'Pending color analysis';
             form.elements.subject_override.value = analysis.detected_subject;
             renderSwatches(swatches, analysis.color_profile);
             detected.hidden = false;
+            status.classList.remove('is-error');
             status.textContent = '';
         } catch (error) {
-            status.textContent = error.message || 'Could not analyze this photo. Try another image.';
+            showError(error, 'Could not analyze this photo. Try another image.');
         }
     });
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
+        submit.disabled = true;
+        submit.textContent = 'Matching...';
+        submit.setAttribute('aria-busy', 'true');
+        status.classList.remove('is-error');
         status.textContent = 'Finding matching portfolios…';
         results.replaceChildren();
         try {
-            const response = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+            const formData = new FormData(form);
+            appendDiscoverFilters(formData);
+            const response = await fetch('/customer/discover/ai-match', { method: 'POST', headers: requestHeaders(), body: formData });
             const data = await readResponse(response);
-            subject.textContent = data.analysis.detected_subject;
-            mood.textContent = data.analysis.mood_label;
+            subject.textContent = data.analysis.detected_subject || 'Subject unavailable';
+            mood.textContent = data.analysis.mood_label || 'Pending color analysis';
             detected.hidden = false;
             renderSwatches(swatches, data.analysis.color_profile);
-            data.matches.forEach((match) => {
+            const matches = Array.isArray(data.matches) ? data.matches : [];
+            matches.forEach((match) => {
                 const card = document.createElement('article');
                 card.className = 'ai-match-card';
                 const image = document.createElement('img');
@@ -115,24 +265,50 @@ document.querySelectorAll('[data-ai-match]').forEach((form) => {
                 thumbnail.href = match.url;
                 thumbnail.append(image);
                 const copy = document.createElement('div');
+                copy.className = 'ai-match-result-copy';
+                const heading = document.createElement('div');
+                heading.className = 'ai-match-result-heading';
                 const name = document.createElement('a');
                 name.href = match.url;
                 name.className = 'ai-match-photographer';
-                name.textContent = `${match.name} · ${match.match}% match`;
+                name.textContent = match.name;
+                const score = document.createElement('span');
+                score.className = 'ai-match-score';
+                score.textContent = `${match.match}% match`;
+                heading.append(name, score);
                 const badges = document.createElement('p');
-                badges.textContent = `${match.subject || 'Subject unavailable'} · ${match.mood || 'Vibe unavailable'}`;
+                badges.textContent = `${match.subject || 'Subject unavailable'} · ${match.mood || 'Pending color analysis'}`;
                 badges.className = 'ai-tag';
                 const colors = document.createElement('div');
                 colors.className = 'ai-swatches';
                 renderSwatches(colors, match.color_profile);
-                copy.append(name, badges, colors);
+                copy.append(heading, badges, colors);
                 card.append(thumbnail, copy);
                 results.append(card);
             });
-            if (!data.matches.length) results.textContent = 'No analyzed portfolios are available yet.';
+            if (!matches.length) {
+                const empty = document.createElement('div');
+                empty.className = 'ai-match-empty';
+                const message = document.createElement('p');
+                message.textContent = 'No photographers match both your reference photo and active filters.';
+                empty.append(message);
+                if (activeDiscoverFilters().length > 0) {
+                    const clear = document.createElement('button');
+                    clear.type = 'button';
+                    clear.className = 'button button-outline';
+                    clear.dataset.aiClearRerun = '';
+                    clear.textContent = 'Clear filters & re-run';
+                    empty.append(clear);
+                }
+                results.append(empty);
+            }
             status.textContent = '';
         } catch (error) {
-            status.textContent = error.message || 'Matching failed. Check the image and try again.';
+            showError(error, 'Matching failed. Check the image and try again.');
+        } finally {
+            submit.disabled = false;
+            submit.textContent = submitLabel;
+            submit.removeAttribute('aria-busy');
         }
     });
 });
@@ -141,7 +317,7 @@ document.querySelectorAll('[data-photo-drop]').forEach((zone) => {
     const input = zone.querySelector('[data-photo-files]');
     const label = zone.querySelector('[data-photo-drop-label]');
     const updateLabel = () => {
-        label.textContent = input.files.length ? `${input.files.length} photo(s) selected` : 'Drop photos here or choose files (up to 20)';
+        label.textContent = input.files.length ? `${input.files.length} photo(s) selected` : 'Drop photos here or choose files (up to 20, 25 MB each)';
     };
     input.addEventListener('change', updateLabel);
     zone.addEventListener('dragover', (event) => {
@@ -189,11 +365,19 @@ document.querySelectorAll('[data-booking-picker]').forEach((picker) => {
     const calendar = picker.querySelector('[data-booking-calendar]');
     const monthLabel = picker.querySelector('[data-booking-month-label]');
     const feedback = picker.querySelector('[data-booking-calendar-feedback]');
+    const bookedTimesLabel = picker.querySelector('[data-booking-booked-times]');
     const schedule = JSON.parse(picker.dataset.schedule || '{}');
     const blocked = JSON.parse(picker.dataset.blocked || '[]');
     const minBookingAt = new Date(picker.dataset.minBookingAt);
+    const bookingBufferMs = 60 * 60 * 1000;
     const selectedPackage = () => document.querySelector('input[name="package_id"]:checked');
+    const updateSubmitButton = () => {
+        const blocked = !startsAtInput.value || !selectedPackage() || submitButton.dataset.coverageInvalid === 'true';
+        submitButton.disabled = blocked;
+        submitButton.classList.toggle('coverage-blocked', submitButton.dataset.coverageInvalid === 'true');
+    };
     let visibleMonth = new Date(minBookingAt.getFullYear(), minBookingAt.getMonth(), 1);
+    const parseBookedTime = (value) => new Date(value.slice(0, 19));
 
     const slotsForDay = (day, duration) => {
         const date = new Date(`${day}T00:00:00`);
@@ -205,31 +389,48 @@ document.querySelectorAll('[data-booking-picker]').forEach((picker) => {
             if (!daySchedule?.enabled) return [];
             const [startHour, startPart] = daySchedule.start.split(':').map(Number);
             const [endHour, endPart] = daySchedule.end.split(':').map(Number);
-            startMinute = startHour * 60 + startPart;
+            startMinute = Math.ceil((startHour * 60 + startPart) / 60) * 60;
             endMinute = endHour * 60 + endPart;
         }
 
         const times = [];
-        for (let minute = startMinute; minute + duration <= endMinute; minute += 30) {
+        for (let minute = startMinute; minute + duration <= endMinute; minute += 60) {
             const hour = String(Math.floor(minute / 60)).padStart(2, '0');
             const part = String(minute % 60).padStart(2, '0');
             const value = `${day}T${hour}:${part}`;
             const starts = new Date(value);
             const ends = new Date(starts.getTime() + duration * 60000);
-            const overlapsBooking = blocked.some((slot) => slot.status === 'booked' && new Date(slot.start) < ends && new Date(slot.end) > starts);
+            const bufferedStart = new Date(starts.getTime() - bookingBufferMs);
+            const bufferedEnd = new Date(ends.getTime() + bookingBufferMs);
+            const overlapsBooking = blocked.some((slot) => slot.status === 'booked' && parseBookedTime(slot.start) < bufferedEnd && parseBookedTime(slot.end) > bufferedStart);
             if (starts >= minBookingAt && !overlapsBooking) times.push({ value, starts });
         }
 
         return times;
     };
 
+    const updateBookedTimes = (day) => {
+        const dayStart = new Date(`${day}T00:00:00`);
+        const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+        const times = [...new Set(blocked.filter((slot) => {
+            return slot.status === 'booked' && parseBookedTime(slot.start) < dayEnd && parseBookedTime(slot.end) > dayStart;
+        }).map((slot) => {
+            const start = parseBookedTime(slot.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            const end = parseBookedTime(slot.end).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            return `${start}–${end}`;
+        }))];
+        bookedTimesLabel.hidden = !day || times.length === 0;
+        bookedTimesLabel.textContent = times.length ? `Photographer already booked: ${times.join(', ')}` : '';
+    };
+
     const updateTimes = () => {
         const day = dateInput.value;
         const packageChoice = selectedPackage();
         const duration = Number(packageChoice?.dataset.duration) || 60;
+        updateBookedTimes(day);
         timeSelect.replaceChildren(new Option(day ? 'Select a time' : 'Choose a date first', ''));
         startsAtInput.value = '';
-        submitButton.disabled = true;
+        updateSubmitButton();
         timeSelect.disabled = !day || !packageChoice;
         if (!day || !packageChoice) return;
 
@@ -269,8 +470,8 @@ document.querySelectorAll('[data-booking-picker]').forEach((picker) => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = `customer-calendar-day calendar-${status}${day === dateInput.value ? ' is-selected' : ''}`;
-            button.disabled = status !== 'available';
-            button.title = status === 'booked' ? 'Booked — no times remain' : status === 'unavailable' ? 'Unavailable — outside working hours or blocked' : hasBookedSlots ? 'Some times are booked; select a remaining time' : 'Available';
+            button.disabled = status === 'unavailable';
+            button.title = status === 'booked' ? 'Booked — select to view booked times' : status === 'unavailable' ? 'Unavailable — outside working hours or blocked' : hasBookedSlots ? 'Some times are booked; select a remaining time' : 'Available';
             button.setAttribute('aria-label', `${new Date(`${day}T00:00:00`).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}: ${status}${hasBookedSlots ? ', some times booked' : ''}`);
             button.setAttribute('aria-pressed', String(day === dateInput.value));
             const numberLabel = document.createElement('span');
@@ -297,7 +498,7 @@ document.querySelectorAll('[data-booking-picker]').forEach((picker) => {
     dateInput?.addEventListener('change', updateTimes);
     timeSelect?.addEventListener('change', () => {
         startsAtInput.value = timeSelect.value;
-        submitButton.disabled = !startsAtInput.value;
+        updateSubmitButton();
     });
     picker.addEventListener('booking-package-change', () => {
         updateTimes();
@@ -364,6 +565,125 @@ if (document.querySelector('[data-expiry-countdown]')) {
     window.setInterval(updateExpirationCountdowns, 30000);
 }
 
+document.addEventListener('click', (event) => {
+    const toggle = event.target instanceof Element ? event.target.closest('[data-profile-image-menu-toggle]') : null;
+    if (!toggle) return;
+
+    event.stopPropagation();
+    const control = toggle.closest('[data-profile-image-control]');
+    const menu = control?.querySelector('[data-profile-image-menu]');
+    if (!control || !menu) return;
+    const isOpen = !menu.hidden;
+    menu.hidden = isOpen;
+    control.querySelectorAll('[data-profile-image-menu-toggle]').forEach((button) => button.setAttribute('aria-expanded', String(!isOpen)));
+});
+
+document.querySelectorAll('[data-profile-image-control]').forEach((control) => {
+    const input = control.querySelector('[data-profile-image-input]');
+    const menu = control.querySelector('[data-profile-image-menu]');
+    const toggles = control.querySelectorAll('[data-profile-image-menu-toggle]');
+    const viewButton = control.querySelector('[data-profile-image-view]');
+    const changeButton = control.querySelector('[data-profile-image-change]');
+    const preview = control.querySelector('[data-profile-image-preview]');
+    const initial = control.querySelector('[data-profile-image-initial]');
+    const error = control.querySelector('[data-profile-image-error]');
+    const originalSource = preview?.getAttribute('src') || '';
+    let previewObjectUrl = null;
+
+    if (!input || !menu || !changeButton || !preview || !error) return;
+
+    const closeMenu = () => {
+        menu.hidden = true;
+        toggles.forEach((button) => button.setAttribute('aria-expanded', 'false'));
+    };
+
+    changeButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+        closeMenu();
+    });
+
+    changeButton.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        closeMenu();
+        input.click();
+    });
+
+    viewButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const dialog = control.closest('form')?.parentElement?.querySelector('[data-profile-image-lightbox]')
+            || document.querySelector('[data-profile-image-lightbox]');
+        const image = dialog?.querySelector('[data-profile-image-lightbox-image]');
+        if (!dialog || !image || !preview?.src) return;
+        image.src = preview.src;
+        image.alt = preview.alt;
+        dialog.showModal();
+        closeMenu();
+    });
+
+    input.addEventListener('change', () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        closeMenu();
+
+        const maxBytes = Number(input.dataset.maxBytes);
+        const maxMegabytes = Math.round(maxBytes / 1024 / 1024);
+        const supportedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!supportedTypes.includes(file.type) || file.size > maxBytes) {
+            error.textContent = !supportedTypes.includes(file.type)
+                ? 'Choose a JPG, PNG, or WebP image.'
+                : `Image must be ${maxMegabytes} MB or smaller.`;
+            error.hidden = false;
+            input.value = '';
+            if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+            previewObjectUrl = null;
+            preview.src = originalSource;
+            preview.hidden = !originalSource;
+            if (initial) initial.hidden = Boolean(originalSource);
+            viewButton.hidden = !originalSource;
+            return;
+        }
+
+        error.textContent = '';
+        error.hidden = true;
+        if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = URL.createObjectURL(file);
+        preview.src = previewObjectUrl;
+        preview.hidden = false;
+        preview.alt = `${file.name} preview`;
+        if (initial) initial.hidden = true;
+        if (viewButton) viewButton.hidden = false;
+        const unsaved = control.closest('form')?.querySelector('[data-profile-image-unsaved]');
+        if (unsaved) unsaved.hidden = false;
+    });
+});
+
+document.addEventListener('pointerdown', (event) => {
+    document.querySelectorAll('[data-profile-image-control]').forEach((control) => {
+        if (!control.contains(event.target)) {
+            const menu = control.querySelector('[data-profile-image-menu]');
+            if (menu) menu.hidden = true;
+            control.querySelectorAll('[data-profile-image-menu-toggle]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
+        }
+    });
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+        document.querySelectorAll('[data-profile-image-menu]').forEach((menu) => {
+            menu.hidden = true;
+            menu.closest('[data-profile-image-control]')?.querySelectorAll('[data-profile-image-menu-toggle]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
+        });
+    }
+});
+
+document.querySelectorAll('[data-profile-image-lightbox]').forEach((dialog) => {
+    dialog.querySelector('[data-profile-image-lightbox-close]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+    });
+});
+
 document.querySelectorAll('[data-booking-live]').forEach((booking) => {
     const pollBooking = async () => {
         if (document.hidden) {
@@ -380,7 +700,7 @@ document.querySelectorAll('[data-booking-live]').forEach((booking) => {
             }
 
             const state = await response.json();
-            if (state.status !== booking.dataset.status) {
+            if (state.status !== booking.dataset.status || state.payment_status !== booking.dataset.paymentStatus) {
                 window.location.reload();
             }
         } catch {

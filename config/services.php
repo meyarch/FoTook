@@ -47,4 +47,20 @@ return [
         'private_bucket' => env('SUPABASE_PRIVATE_BUCKET', 'fotook-private'),
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI'),
+    ],
+
+    'google_maps' => [
+    'key' => env('GOOGLE_MAPS_API_KEY'),
+    ],
+
+    'toyyibpay' => [
+    'base_url' => rtrim(env('TOYYIBPAY_BASE_URL', 'https://dev.toyyibpay.com'), '/'),
+    'secret_key' => env('TOYYIBPAY_SECRET_KEY'),
+    'category_code' => env('TOYYIBPAY_CATEGORY_CODE'),
+    ],
+
 ];
