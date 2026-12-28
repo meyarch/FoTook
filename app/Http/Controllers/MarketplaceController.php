@@ -578,14 +578,29 @@ class MarketplaceController extends Controller
         $user = $request->user();
         $profile = $user->photographerProfile()->firstOrCreate(['user_id' => $user->id]);
         $profileImages = [];
-        foreach (['avatar' => ['avatar_url', 512], 'banner' => ['banner_url', 1920]] as $input => [$column, $maxDimension]) {
-            if ($request->hasFile($input)) {
-                $profileImages[$column] = $storage->upload(
-                    'profiles/'.$user->id.'/'.$input.'-'.Str::uuid().'.webp',
-                    $optimizer->optimize($request->file($input)->getRealPath(), $maxDimension),
-                    'image/webp',
-                );
+        $failedInput = 'avatar';
+        try {
+            foreach (['avatar' => ['avatar_url', 512], 'banner' => ['banner_url', 1920]] as $input => [$column, $maxDimension]) {
+                if ($request->hasFile($input)) {
+                    $failedInput = $input;
+                    $profileImages[$column] = $storage->upload(
+                        'profiles/'.$user->id.'/'.$input.'-'.Str::uuid().'.webp',
+                        $optimizer->optimize($request->file($input)->getRealPath(), $maxDimension),
+                        'image/webp',
+                    );
+                }
             }
+        } catch (\Throwable $exception) {
+            Log::error('Photographer profile image upload failed.', [
+                'user_id' => $user->id,
+                'field' => $failedInput,
+                'exception' => $exception,
+            ]);
+            foreach ($profileImages as $newImage) {
+                $storage->delete($newImage);
+            }
+
+            return back()->withErrors([$failedInput => 'Could not save this image. Please try again.'])->withInput();
         }
         $oldProfileImages = array_filter([
             'profile_avatar' => isset($profileImages['avatar_url']) ? $profile->avatar_url : null,
@@ -793,17 +808,25 @@ class MarketplaceController extends Controller
     {
         $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'phone' => ['nullable', 'string', 'max:32'], 'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480']]);
         if ($request->hasFile('avatar')) {
-            $oldAvatar = $request->user()->avatar_url;
-            $data['avatar_url'] = $storage->upload(
-                'profiles/'.$request->user()->id.'/avatar-'.Str::uuid().'.webp',
-                $optimizer->optimize($request->file('avatar')->getRealPath(), 512),
-                'image/webp',
-            );
+            $user = $request->user();
+            $oldAvatar = $user->avatar_url;
+            try {
+                $data['avatar_url'] = $storage->upload(
+                    'profiles/'.$user->id.'/avatar-'.Str::uuid().'.webp',
+                    $optimizer->optimize($request->file('avatar')->getRealPath(), 512),
+                    'image/webp',
+                );
+            } catch (\Throwable $exception) {
+                Log::error('Customer profile avatar upload failed.', ['user_id' => $user->id, 'exception' => $exception]);
+
+                return back()->withErrors(['avatar' => 'Could not save your profile photo. Please try again.'])->withInput();
+            }
         } else {
             $oldAvatar = null;
         }
+        unset($data['avatar']);
         $request->user()->update($data);
-        if ($oldAvatar && $oldAvatar !== $data['avatar_url']) {
+        if ($oldAvatar && $oldAvatar !== ($data['avatar_url'] ?? null)) {
             $storage->delete($oldAvatar);
         }
 

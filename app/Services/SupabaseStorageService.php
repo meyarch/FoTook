@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class SupabaseStorageService
@@ -27,16 +28,26 @@ class SupabaseStorageService
 
     public function delete(string $publicUrlOrPath): bool
     {
-        $object = $this->resolveObject($publicUrlOrPath);
-        if ($object === null) {
-            return true;
-        }
-
         try {
-            $response = $this->request()->delete($this->objectUrl($object['bucket'], $object['path']));
+            $object = $this->resolveObject($publicUrlOrPath);
+            if ($object === null) {
+                return true;
+            }
 
-            return $response->successful() || $response->notFound();
-        } catch (\Throwable) {
+            $response = $this->request()->delete($this->objectUrl($object['bucket'], $object['path']));
+            if (! $response->successful() && ! $response->notFound()) {
+                Log::error('Supabase Storage object deletion returned an unsuccessful response.', [
+                    'reference' => $publicUrlOrPath,
+                    'status' => $response->status(),
+                ]);
+
+                return false;
+            }
+
+            return true;
+        } catch (\Throwable $exception) {
+            Log::error('Supabase Storage object deletion failed.', ['reference' => $publicUrlOrPath, 'exception' => $exception]);
+
             return false;
         }
     }

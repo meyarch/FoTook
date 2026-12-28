@@ -8,6 +8,7 @@ use App\Services\SupabaseStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -107,17 +108,23 @@ class AdminAccountController extends Controller
 
         if ($request->hasFile('avatar')) {
             $oldAvatar = $user->avatar_url;
-            $data['avatar_url'] = $storage->upload(
-                'profiles/'.$user->id.'/avatar-'.Str::uuid().'.webp',
-                $optimizer->optimize($request->file('avatar')->getRealPath(), 512),
-                'image/webp',
-            );
+            try {
+                $data['avatar_url'] = $storage->upload(
+                    'profiles/'.$user->id.'/avatar-'.Str::uuid().'.webp',
+                    $optimizer->optimize($request->file('avatar')->getRealPath(), 512),
+                    'image/webp',
+                );
+            } catch (\Throwable $exception) {
+                Log::error('Admin profile avatar upload failed.', ['user_id' => $user->id, 'exception' => $exception]);
+
+                return back()->withErrors(['avatar' => 'Could not save your profile photo. Please try again.'])->withInput();
+            }
         } else {
             $oldAvatar = null;
         }
         unset($data['avatar']);
         $user->update($data);
-        if ($oldAvatar && $oldAvatar !== $data['avatar_url']) {
+        if ($oldAvatar && $oldAvatar !== ($data['avatar_url'] ?? null)) {
             $storage->delete($oldAvatar);
         }
 
