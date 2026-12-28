@@ -94,6 +94,34 @@
                     <a class="side-link {{ $active === $item['key'] ? 'active' : '' }}" href="{{ url($item['url']) }}" @if ($active === $item['key']) aria-current="page" @endif><span class="side-icon" aria-hidden="true">{{ $item['icon'] }}</span><span>{{ $item['label'] }}</span>@php($countKey = match ([$role, $item['key']]) { ['Photographer', 'requests'] => 'requests', ['Photographer', 'bookings'] => 'photographer_bookings', ['Customer', 'bookings'] => 'customer_bookings', ['Customer', 'complaints'] => 'customer_complaints', ['Administrator', 'verify'] => 'verify', ['Administrator', 'complaints'] => 'complaints', default => null })@if ($countKey && $sidebarCounts[$countKey] > 0)<span class="nav-count {{ in_array($countKey, ['complaints', 'customer_complaints'], true) ? 'nav-count-alert' : '' }}">{{ $sidebarCounts[$countKey] }}</span>@endif</a>
                 @endforeach
             </nav>
+            @php($mobileNavigation = count($navigation) > 4 ? array_slice($navigation, 0, 3) : $navigation)
+            <nav class="mobile-nav" aria-label="Mobile navigation">
+                @foreach ($mobileNavigation as $item)
+                    <a class="side-link mobile-nav-link {{ $active === $item['key'] ? 'active' : '' }}" href="{{ url($item['url']) }}" @if ($active === $item['key']) aria-current="page" @endif>
+                        <span class="side-icon" aria-hidden="true">{{ $item['icon'] }}</span>
+                        <span>{{ match ($item['key']) { 'requests' => 'Requests', 'bookings' => 'Bookings', 'verify' => 'Verify', 'accounts' => 'Accounts', 'availability' => 'Available', 'reviews' => 'Reviews', default => $item['label'] } }}</span>
+                        @php($countKey = match ([$role, $item['key']]) { ['Photographer', 'requests'] => 'requests', ['Photographer', 'bookings'] => 'photographer_bookings', ['Customer', 'bookings'] => 'customer_bookings', ['Customer', 'complaints'] => 'customer_complaints', ['Administrator', 'verify'] => 'verify', ['Administrator', 'complaints'] => 'complaints', default => null })
+                        @if ($countKey && $sidebarCounts[$countKey] > 0)<span class="nav-count {{ in_array($countKey, ['complaints', 'customer_complaints'], true) ? 'nav-count-alert' : '' }}">{{ $sidebarCounts[$countKey] }}</span>@endif
+                    </a>
+                @endforeach
+                @if (count($navigation) > 4)
+                    @php($moreNavigation = array_slice($navigation, 3))
+                    <details class="mobile-nav-more">
+                        <summary class="side-link mobile-nav-link {{ in_array($active, array_column($moreNavigation, 'key'), true) ? 'active' : '' }}">
+                            <span class="side-icon" aria-hidden="true">⋯</span><span>More</span>
+                        </summary>
+                        <div class="mobile-nav-menu">
+                            @foreach ($moreNavigation as $item)
+                                <a class="mobile-nav-option {{ $active === $item['key'] ? 'active' : '' }}" href="{{ url($item['url']) }}" @if ($active === $item['key']) aria-current="page" @endif>
+                                    <span class="side-icon" aria-hidden="true">{{ $item['icon'] }}</span><span>{{ $item['label'] }}</span>
+                                    @php($countKey = match ([$role, $item['key']]) { ['Photographer', 'requests'] => 'requests', ['Photographer', 'bookings'] => 'photographer_bookings', ['Customer', 'bookings'] => 'customer_bookings', ['Customer', 'complaints'] => 'customer_complaints', ['Administrator', 'verify'] => 'verify', ['Administrator', 'complaints'] => 'complaints', default => null })
+                                    @if ($countKey && $sidebarCounts[$countKey] > 0)<span class="nav-count {{ in_array($countKey, ['complaints', 'customer_complaints'], true) ? 'nav-count-alert' : '' }}">{{ $sidebarCounts[$countKey] }}</span>@endif
+                                </a>
+                            @endforeach
+                        </div>
+                    </details>
+                @endif
+            </nav>
             <div class="sidebar-user"><div class="sidebar-user-identity">@if(auth()->user()->avatar_url)<img class="user-avatar profile-avatar-image" src="{{ auth()->user()->avatar_url }}" alt="">@else<span class="user-avatar">{{ strtoupper(substr(auth()->user()->name,0,1)) }}</span>@endif<span class="user-copy"><strong>{{ auth()->user()->name }}</strong><small>{{ $role }}</small></span></div><form method="POST" action="{{ route('logout') }}">@csrf<button class="sidebar-logout" type="submit" title="Log out" aria-label="Log out"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></button></form></div>
         </aside>
         <main class="workspace">

@@ -154,7 +154,7 @@ class MarketplaceController extends Controller
         }
 
         $data = $request->validate([
-            'reference_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:25600'],
+            'reference_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480'],
             'subject_override' => ['nullable', Rule::in(SubjectClassifierService::SUBJECTS)],
             'preview' => ['nullable', 'boolean'],
         ]);
@@ -817,7 +817,7 @@ class MarketplaceController extends Controller
         SupabaseStorageService $storage,
     ): RedirectResponse
     {
-        $data = $request->validate(['title' => ['nullable', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:2000'], 'images' => ['required', 'array', 'min:1', 'max:20'], 'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:25600']]);
+        $data = $request->validate(['title' => ['nullable', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:2000'], 'images' => ['required', 'array', 'min:1', 'max:20'], 'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480']]);
         foreach ($request->file('images') as $image) {
             $path = $image->getRealPath();
             $analysis = [...$colors->analyze($path), ...$subjects->analyze($path)];

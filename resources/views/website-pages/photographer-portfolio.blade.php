@@ -18,7 +18,7 @@
         <label class="field"><span>Optional title for all photos</span><input name="title" value="{{ old('title') }}"></label>
         <label class="field field-wide"><span>Description</span><textarea name="description">{{ old('description') }}</textarea></label>
         <label data-photo-drop class="field field-wide portfolio-drop-zone">
-            <span data-photo-drop-label>Drop photos here or choose files (up to 20, 25 MB each)</span>
+            <span data-photo-drop-label>Drop up to 20 photos (20 MB total per upload)</span>
             <input data-photo-files type="file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple required>
         </label>
         <button class="button button-dark" type="submit">Upload photos</button>
