@@ -32,7 +32,7 @@
                 <div class="complaint-description"><span class="eyebrow">Complaint details</span><p>{{ $complaint->description }}</p></div>
                 <div class="evidence-box"><strong>Evidence</strong>
                     @forelse($complaint->evidence ?? [] as $evidenceIndex => $path)
-                        <a class="evidence-file" href="{{ route('admin.complaints.evidence', [$complaint, $evidenceIndex]) }}" target="_blank" rel="noopener"><span aria-hidden="true">↗</span><span><strong>Evidence {{ $evidenceIndex + 1 }}</strong><small>Open uploaded file</small></span><span aria-hidden="true">View</span></a>
+                        <a class="evidence-file" href="{{ route('admin.complaints.evidence', [$complaint, $evidenceIndex]) }}" target="_blank" rel="noopener"><span aria-hidden="true"><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span><span><strong>Evidence {{ $evidenceIndex + 1 }}</strong><small>Open uploaded file</small></span><span aria-hidden="true">View</span></a>
                     @empty
                         <p class="muted-line">No evidence files attached.</p>
                     @endforelse

@@ -18,7 +18,7 @@
             @endphp
             <div class="booking-details-row">
                 <div class="booking-detail"><span>Shoot date &amp; time</span><strong>{{ $booking->session_starts_at?->format('M j, Y · g:i A') ?? 'Not scheduled' }}</strong></div>
-                <div class="booking-detail"><span>Location</span><strong>{{ $booking->location ?: 'Location not provided' }}</strong>@if ($mapsUrl)<a class="booking-map-link" href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer">Open in Maps ↗</a>@endif</div>
+                <div class="booking-detail"><span>Location</span><strong>{{ $booking->location ?: 'Location not provided' }}</strong>@if ($mapsUrl)<a class="booking-map-link" href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer">Open in Maps <svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>@endif</div>
                 <div class="booking-detail"><span>Amount</span><strong>MYR {{ number_format((float) $booking->subtotal + (float) $booking->platform_fee, 2) }}</strong></div>
             </div>
             @if (filled(trim((string) $booking->customer_notes)))

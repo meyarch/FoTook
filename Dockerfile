@@ -10,9 +10,9 @@ FROM composer:2 AS composer
 FROM php:8.4-fpm-bookworm
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends nginx gettext-base libfreetype6-dev libjpeg62-turbo-dev libonig-dev libpng-dev libpq-dev libzip-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" gd mbstring opcache pdo_pgsql zip \
+    && apt-get install -y --no-install-recommends nginx gettext-base libfreetype6-dev libjpeg62-turbo-dev libonig-dev libpng-dev libpq-dev libwebp-dev libzip-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && docker-php-ext-install -j"$(nproc)" exif gd mbstring opcache pdo_pgsql zip \
     && rm -f /etc/nginx/sites-enabled/default \
     && rm -rf /var/lib/apt/lists/*
 

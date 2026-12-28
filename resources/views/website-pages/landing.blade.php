@@ -174,6 +174,14 @@
         .editorial-landing .editorial-header{flex-wrap:wrap;flex-direction:row}
         .editorial-landing .editorial-nav{margin-left:0}
     }
+    @media(max-width:768px){
+        .editorial-landing .editorial-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 14px;padding-block:12px}
+        .editorial-landing .editorial-brand{font-size:clamp(34px,9vw,48px)}
+        .editorial-landing .editorial-nav{grid-column:1/-1;justify-content:center;gap:clamp(16px,5vw,28px)}
+        .editorial-landing .lookbook-account{gap:10px}
+        .editorial-landing .editorial-nav a,.editorial-landing .lookbook-account a{padding:7px 0;font-size:10px}
+        .editorial-landing .lookbook-account .lookbook-signup{padding:8px 10px}
+    }
     @media(max-width:560px){
         .editorial-landing .editorial-header{gap:12px}
         .editorial-landing .editorial-nav,.editorial-landing .lookbook-account{gap:12px}
@@ -221,8 +229,8 @@
                     <h1>Find your <span class="lookbook-outline">photographer.</span></h1>
                     <p>Discover verified photographers, explore their work, and book a session that fits your vision.</p>
                     <div class="lookbook-actions">
-                        <a class="lookbook-primary" href="{{ route('customer.discover') }}">Find a Photographer <span aria-hidden="true">↗</span></a>
-                        <a class="lookbook-secondary" href="{{ route('register', ['role' => 'photographer']) }}">Join as a Photographer ↗</a>
+                        <a class="lookbook-primary" href="{{ route('customer.discover') }}">Find a Photographer <span aria-hidden="true"><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+                        <a class="lookbook-secondary" href="{{ route('register', ['role' => 'photographer']) }}">Join as a Photographer <svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
                     </div>
                     <div class="lookbook-rule" aria-hidden="true"></div>
                 </div>
@@ -286,7 +294,7 @@
                     @endforeach
                 @endif
             </div>
-            <a class="editorial-button editorial-button-light" href="{{ route('customer.discover') }}">Explore all photographers <span aria-hidden="true">↗</span></a>
+            <a class="editorial-button editorial-button-light" href="{{ route('customer.discover') }}">Explore all photographers <span aria-hidden="true"><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
         </section>
     </main>
     <footer class="editorial-footer">

@@ -60,7 +60,7 @@
             ])
         </div>
     @endif
-    <button class="button button-dark button-full" type="submit">{{ $page === 'login' ? 'Log in' : 'Create account' }} <span>↗</span></button>
+    <button class="button button-dark button-full" type="submit">{{ $page === 'login' ? 'Log in' : 'Create account' }} <span><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></button>
     <p class="form-message" data-form-message role="status"></p>
 </form>
 
@@ -121,6 +121,13 @@
                         </div>
                     </details>
                 @endif
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button class="side-link mobile-nav-link mobile-nav-logout" type="submit" aria-label="Log out">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+                        <span>Log out</span>
+                    </button>
+                </form>
             </nav>
             <div class="sidebar-user"><div class="sidebar-user-identity">@if(auth()->user()->avatar_url)<img class="user-avatar profile-avatar-image" src="{{ auth()->user()->avatar_url }}" alt="">@else<span class="user-avatar">{{ strtoupper(substr(auth()->user()->name,0,1)) }}</span>@endif<span class="user-copy"><strong>{{ auth()->user()->name }}</strong><small>{{ $role }}</small></span></div><form method="POST" action="{{ route('logout') }}">@csrf<button class="sidebar-logout" type="submit" title="Log out" aria-label="Log out"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></button></form></div>
         </aside>
@@ -137,11 +144,11 @@
                         <button class="button button-dark" type="button" data-package-dialog-open="package-create-dialog">＋ Add package</button>
                     @elseif ($page === 'photographer-dashboard')
                         <div class="dashboard-report-actions">
-                            <a class="button button-outline" href="{{ route('photographer.dashboard.report') }}">Generate Report PDF ↗</a>
-                            <a class="button button-dark" href="{{ url('/photographer/requests') }}">View requests <span>↗</span></a>
+                            <a class="button button-outline" href="{{ route('photographer.dashboard.report') }}">Generate Report PDF <svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+                            <a class="button button-dark" href="{{ url('/photographer/requests') }}">View requests <span><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
                         </div>
                     @elseif ($page === 'admin-dashboard')
-                        <a class="button button-outline dashboard-report-button" href="{{ route('admin.dashboard.report') }}">Generate Report PDF ↗</a>
+                        <a class="button button-outline dashboard-report-button" href="{{ route('admin.dashboard.report') }}">Generate Report PDF <svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
                     @endif
                 </div>
                 @switch($page)

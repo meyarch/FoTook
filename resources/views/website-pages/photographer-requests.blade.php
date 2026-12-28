@@ -14,7 +14,7 @@
                         : $booking->location;
                     $mapsUrl = $mapQuery ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($mapQuery) : null;
                 @endphp
-                <p class="muted-line request-location"><span>{{ $booking->location ?: 'Location not provided' }} · MYR {{ number_format((float) $booking->subtotal + (float) $booking->platform_fee, 2) }}</span>@if ($mapsUrl)<a class="booking-map-link" href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer">View on map ↗</a>@endif</p>
+                <p class="muted-line request-location"><span>{{ $booking->location ?: 'Location not provided' }} · MYR {{ number_format((float) $booking->subtotal + (float) $booking->platform_fee, 2) }}</span>@if ($mapsUrl)<a class="booking-map-link" href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer">View on map <svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>@endif</p>
                 @if (filled(trim((string) $booking->customer_notes)))
                     <p class="booking-customer-notes"><strong>Customer notes:</strong> {{ $booking->customer_notes }}</p>
                 @endif

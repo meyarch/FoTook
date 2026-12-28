@@ -99,7 +99,7 @@ class ToyyibPayController extends Controller
         $baseUrl = config('services.toyyibpay.base_url');
         $totalAmount = (float) $booking->subtotal + (float) $booking->platform_fee;
         try {
-            $response = Http::asForm()->post("{$baseUrl}/index.php/api/createBill", [
+            $response = Http::asForm()->connectTimeout(3)->timeout(8)->post("{$baseUrl}/index.php/api/createBill", [
             'userSecretKey' => config('services.toyyibpay.secret_key'),
             'categoryCode' => config('services.toyyibpay.category_code'),
             'billName' => "FoTook {$booking->reference}",
@@ -287,8 +287,9 @@ class ToyyibPayController extends Controller
 
         $baseUrl = config('services.toyyibpay.base_url');
         try {
-            $response = Http::asForm()->post("{$baseUrl}/index.php/api/getBillTransactions", [
+            $response = Http::asForm()->connectTimeout(3)->timeout(8)->post("{$baseUrl}/index.php/api/getBillTransactions", [
                 'billCode' => $billCode,
+                'userSecretKey' => config('services.toyyibpay.secret_key'),
             ]);
         } catch (ConnectionException $exception) {
             report($exception);
@@ -296,6 +297,11 @@ class ToyyibPayController extends Controller
             return 'unavailable';
         }
         if (! $response->successful()) {
+            Log::warning('ToyyibPay transaction lookup returned an unsuccessful response.', [
+                'bill_code' => $billCode,
+                'status' => $response->status(),
+            ]);
+
             return 'unavailable';
         }
         $transactions = $response->json();
@@ -346,9 +352,9 @@ class ToyyibPayController extends Controller
                     if (! $booking->isFunded()) {
                         $booking->update(['status' => 'cancelled', 'payment_status' => 'disputed']);
                     }
-                    User::query()->where('role', 'admin')->each(fn (User $admin) => $admin->notify(
+                    dispatch(fn () => User::query()->where('role', 'admin')->each(fn (User $admin) => $admin->notify(
                         new PortalNotification('Payment needs review', "{$booking->reference} was paid after its slot became unavailable.", '/admin/complaints', '!')
-                    ));
+                    )))->afterResponse();
 
                     return 'review';
                 }
@@ -373,12 +379,12 @@ class ToyyibPayController extends Controller
                     ]);
                 }
 
-                $booking->photographer->notify(new PortalNotification(
+                dispatch(fn () => $booking->photographer->notify(new PortalNotification(
                     'New paid booking request', "{$booking->reference} is paid and awaiting your response.", '/photographer/requests', '↗'
-                ));
-                $booking->customer->notify(new PortalNotification(
+                )))->afterResponse();
+                dispatch(fn () => $booking->customer->notify(new PortalNotification(
                     'Payment confirmed', "Payment for {$booking->reference} is held safely.", '/customer/bookings', '✓'
-                ));
+                )))->afterResponse();
 
                 return 'paid';
             });
@@ -389,9 +395,9 @@ class ToyyibPayController extends Controller
             $failed = Booking::query()->whereKey($booking->id)->where('payment_reference', $billCode)
                 ->whereIn('payment_status', ['pending', 'unpaid'])->update(['payment_status' => 'failed']);
             if ($failed > 0) {
-                $booking->customer->notify(new PortalNotification(
+                dispatch(fn () => $booking->customer->notify(new PortalNotification(
                     'Payment failed', "Payment for {$booking->reference} did not complete. You can retry from My Bookings.", '/customer/bookings', '!'
-                ));
+                )))->afterResponse();
             }
         }
 
@@ -450,12 +456,12 @@ class ToyyibPayController extends Controller
             }
 
             $booking->update(['status' => 'disputed', 'payment_status' => 'disputed']);
-            User::query()->where('role', 'admin')->each(fn (User $admin) => $admin->notify(
+            dispatch(fn () => User::query()->where('role', 'admin')->each(fn (User $admin) => $admin->notify(
                 new PortalNotification('Payment needs review', "{$booking->reference} has a payment amount mismatch.", '/admin/complaints', '!')
-            ));
-            $booking->customer->notify(new PortalNotification(
+            )))->afterResponse();
+            dispatch(fn () => $booking->customer->notify(new PortalNotification(
                 'Payment needs review', "Payment for {$booking->reference} needs administrator review.", '/customer/bookings', '!'
-            ));
+            )))->afterResponse();
 
             return 'review';
         });

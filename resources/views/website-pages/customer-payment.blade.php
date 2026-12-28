@@ -10,7 +10,7 @@
             <form class="form-stack" method="POST" action="{{ route('customer.payment.submit') }}">
                 @csrf
                 <label class="field"><span>Payment method</span><select name="payment_method" required><option value="card">Credit / Debit Card</option><option value="fpx">FPX Online Banking</option><option value="ewallet">E-Wallet</option></select></label>
-                <button class="button button-dark button-full" type="submit">Continue to secure payment <span>↗</span></button>
+                <button class="button button-dark button-full" type="submit">Continue to secure payment <span><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></button>
             </form>
         </section>
         <aside class="panel">

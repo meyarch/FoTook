@@ -28,7 +28,7 @@
                 <p>{{ $verification->photographer->photographerProfile?->location }}</p>
                 <div class="document-list">
                     @foreach ($verification->documents ?? [] as $index => $path)
-                        <a href="{{ route('admin.verifications.evidence', [$verification, $index]) }}" target="_blank" rel="noopener">View credential {{ $index + 1 }} ↗</a>
+                        <a href="{{ route('admin.verifications.evidence', [$verification, $index]) }}" target="_blank" rel="noopener">View credential {{ $index + 1 }} <svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
                     @endforeach
                 </div>
                 <form class="form-stack" method="POST" action="{{ route('admin.verifications.review', $verification) }}">

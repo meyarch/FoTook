@@ -35,7 +35,7 @@
             <label class="field field-wide"><span>Notes</span><textarea name="notes" rows="3">{{ old('notes') }}</textarea></label>
             </div>
         </div>
-        <button class="button button-dark button-full" type="submit" data-booking-submit @disabled($packages->isEmpty())>Continue to payment <span>↗</span></button><p class="prototype-note">The photographer needs 1 hour after each session to prepare before the next booking. Available times are checked again at payment.</p>
+        <button class="button button-dark button-full" type="submit" data-booking-submit @disabled($packages->isEmpty())>Continue to payment <span><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></button><p class="prototype-note">The photographer needs 1 hour after each session to prepare before the next booking. Available times are checked again at payment.</p>
     </form>
     <aside class="panel price-panel"><span class="eyebrow">Your booking</span><h2>Price summary</h2><div class="price-lines"><div><span>Package</span><b data-selected-price>MYR 0.00</b></div><div><span>Service fee (5%)</span><b data-service-fee>MYR 0.00</b></div><div class="price-total"><span>Total</span><b data-total-price>MYR 0.00</b></div></div></aside>
 </div>

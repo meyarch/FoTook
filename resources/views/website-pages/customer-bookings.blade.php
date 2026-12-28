@@ -1,6 +1,6 @@
 <div class="booking-columns">
     <section class="main-column">
-        <div class="section-title-row"><div><span class="eyebrow">Your bookings</span><h2>Booking timeline</h2></div><a class="text-link" href="{{ route('customer.discover') }}">Book another ↗</a></div>
+        <div class="section-title-row"><div><span class="eyebrow">Your bookings</span><h2>Booking timeline</h2></div><a class="text-link" href="{{ route('customer.discover') }}">Book another <svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
         @include('website-pages.partials.listing-toolbar', ['listingRoute' => 'customer.bookings'])
         @forelse ($bookings as $booking)
             @php($steps = ['confirmed' => 'Confirmed', 'preparation' => 'Preparation', 'session' => 'Photography Session', 'editing' => 'Editing', 'delivered' => 'Photos Delivered'])
@@ -52,5 +52,5 @@
         @endforelse
         @include('website-pages.partials.listing-pagination', ['records' => $bookings])
     </section>
-    <aside class="panel side-note"><span class="eyebrow">Payment protection</span><h2>Funds stay protected</h2><p>Payment is released only after you confirm delivery. Complaints pause release while the case is reviewed.</p><a href="{{ route('customer.complaints') }}">View your complaints ↗</a></aside>
+    <aside class="panel side-note"><span class="eyebrow">Payment protection</span><h2>Funds stay protected</h2><p>Payment is released only after you confirm delivery. Complaints pause release while the case is reviewed.</p><a href="{{ route('customer.complaints') }}">View your complaints <svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></aside>
 </div>

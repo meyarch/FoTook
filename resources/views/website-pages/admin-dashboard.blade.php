@@ -44,14 +44,14 @@
 <nav class="admin-quick-actions" aria-label="Admin quick actions">
     <a href="{{ route('admin.verify') }}">
         <span><strong>Verify photographers</strong><small>{{ $adminStats['pending'] ? $adminStats['pending'].' pending review' : 'All caught up' }}</small></span>
-        <span aria-hidden="true">↗</span>
+        <span aria-hidden="true"><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
     </a>
     <a href="{{ route('admin.complaints') }}">
         <span><strong>Resolve complaints & payments</strong><small>{{ $adminStats['complaints'] ? $adminStats['complaints'].' open cases need review' : 'No open cases' }}</small></span>
-        <span aria-hidden="true">↗</span>
+        <span aria-hidden="true"><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
     </a>
 </nav>
-<section class="panel recent-activity"><div class="panel-heading"><div><span class="eyebrow">Recent Activity</span><h2>Automatic payment refunds</h2></div><a href="{{ route('admin.bookings') }}">All booking records ↗</a></div>
+<section class="panel recent-activity"><div class="panel-heading"><div><span class="eyebrow">Recent Activity</span><h2>Automatic payment refunds</h2></div><a href="{{ route('admin.bookings') }}">All booking records <svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
     @forelse($recentExpiredBookings as $booking)
         <div class="activity-row">@include('website-pages.partials.payment-badge', ['status' => 'refunded', 'label' => 'Refunded'])<p><strong>{{ $booking->reference }}</strong> · {{ $booking->customer->name }}’s request to {{ $booking->photographer->name }} expired without a response.</p><time datetime="{{ $booking->updated_at->toIso8601String() }}">{{ $booking->updated_at->diffForHumans() }}</time></div>
     @empty<p class="muted-line">No automatic booking refunds yet.</p>@endforelse

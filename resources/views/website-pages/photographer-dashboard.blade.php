@@ -28,7 +28,7 @@
 </div>
 <script type="application/json" data-dashboard-analytics>@json(['earnings' => $earningsTrend, 'completed' => $completedBookingsTrend, 'bookingStatus' => $bookingStatusBreakdown])</script>
 <div class="dashboard-grid">
-    <section class="panel"><div class="panel-heading"><div><span class="eyebrow">New bookings</span><h2>Pending requests</h2></div><a href="{{ route('photographer.requests') }}">View all ↗</a></div>
+    <section class="panel"><div class="panel-heading"><div><span class="eyebrow">New bookings</span><h2>Pending requests</h2></div><a href="{{ route('photographer.requests') }}">View all <svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
         @forelse($recentRequests as $booking)
             <div class="request-row"><span class="user-avatar">{{ strtoupper(substr($booking->customer->name,0,1)) }}</span><div class="request-copy"><strong>{{ $booking->customer->name }}</strong><span>{{ $booking->package_name }} · {{ $booking->session_starts_at->format('M j, Y') }} · MYR {{ number_format((float)$booking->subtotal + (float)$booking->platform_fee,2) }}</span><small class="expiry-countdown" data-expiry-countdown="{{ $booking->expires_at?->toIso8601String() }}" data-countdown-label="Respond within">Respond within —</small></div><a class="button button-small button-outline" href="{{ route('photographer.requests') }}">Review</a></div>
         @empty<p>No paid booking requests yet.</p>@endforelse
@@ -36,12 +36,12 @@
     <section class="panel quick-panel">
         <div class="panel-heading"><div><span class="eyebrow">Manage your studio</span><h2>Quick actions</h2></div></div>
         <nav class="quick-grid photographer-quick-actions" aria-label="Studio quick actions">
-            <a href="{{ route('photographer.portfolio') }}"><strong>Upload portfolio</strong><span aria-hidden="true">↗</span></a>
-            <a href="{{ route('photographer.packages') }}"><strong>Manage packages</strong><span aria-hidden="true">↗</span></a>
-            <a href="{{ route('photographer.availability') }}"><strong>Set availability</strong><span aria-hidden="true">↗</span></a>
-            <a href="{{ route('photographer.bookings') }}"><strong>Update progress</strong><span aria-hidden="true">↗</span></a>
-            <a href="{{ route('photographer.reviews') }}"><strong>View reviews</strong><span aria-hidden="true">↗</span></a>
-            <a href="{{ route('photographer.profile') }}"><strong>Edit profile</strong><span aria-hidden="true">↗</span></a>
+            <a href="{{ route('photographer.portfolio') }}"><strong>Upload portfolio</strong><span aria-hidden="true"><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+            <a href="{{ route('photographer.packages') }}"><strong>Manage packages</strong><span aria-hidden="true"><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+            <a href="{{ route('photographer.availability') }}"><strong>Set availability</strong><span aria-hidden="true"><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+            <a href="{{ route('photographer.bookings') }}"><strong>Update progress</strong><span aria-hidden="true"><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+            <a href="{{ route('photographer.reviews') }}"><strong>View reviews</strong><span aria-hidden="true"><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+            <a href="{{ route('photographer.profile') }}"><strong>Edit profile</strong><span aria-hidden="true"><svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
         </nav>
     </section>
 </div>

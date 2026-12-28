@@ -899,15 +899,21 @@ dialog{margin:auto}dialog[open]{position:fixed;inset:0}dialog::backdrop{backgrou
 @media(max-width:760px){.booking-details-row{grid-template-columns:1fr;gap:10px}.request-location{align-items:flex-start;flex-direction:column;gap:4px}}
 .location-picker.is-outside-coverage [data-location-input],.location-picker.is-outside-coverage .location-map {border-color:#B5533C;box-shadow:0 0 0 1px #B5533C}
 
+.link-arrow{display:inline-block;flex:none;width:1em;height:1em;vertical-align:-.15em;margin-left:.25em}
+
 .mobile-nav{display:none}
-@media(max-width:760px){
+@media(max-width:768px){
     .auth-layout{display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px 0}
     .auth-brand{position:static;align-self:center}
     .auth-card{width:min(430px,calc(100% - 28px));padding:0 22px 30px}
     .auth-heading{margin-top:24px}
     .side-nav{display:none}
-    .mobile-nav{display:flex;flex:1;min-width:0;align-items:stretch;gap:2px}
-    .mobile-nav-link{position:relative;flex:1;min-width:0;min-height:53px;gap:3px;padding:2px 1px;overflow:hidden;font-size:8px;text-align:center;white-space:nowrap}
+    .sidebar{padding-inline:0}
+    .mobile-nav{display:flex;width:100%;flex:1;min-width:0;align-items:stretch;justify-content:space-between;gap:0}
+    .mobile-nav-link{position:relative;display:flex;width:100%;flex:1;min-width:0;min-height:53px;gap:3px;padding:2px 1px;overflow:hidden;font-size:8px;text-align:center;white-space:nowrap}
+    .mobile-nav>form{display:flex;flex:1;min-width:0;margin:0}
+    .mobile-nav-logout{align-items:center;border:0;color:var(--cream);background:transparent;cursor:pointer}
+    .mobile-nav-logout svg{width:18px;height:18px}
     .mobile-nav-link>span:not(.side-icon){max-width:100%;overflow:hidden;text-overflow:ellipsis}
     .mobile-nav-more{position:relative;flex:1;min-width:0}
     .mobile-nav-more summary{list-style:none}
@@ -916,9 +922,6 @@ dialog{margin:auto}dialog[open]{position:fixed;inset:0}dialog::backdrop{backgrou
     .mobile-nav-option{display:flex;min-height:44px;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:#263744;font-size:12px}
     .mobile-nav-option.active{color:#12372a;background:#e8f0ea}
     .mobile-nav-option .nav-count{position:static;min-width:19px;height:19px;margin-left:auto;transform:none}
-    .sidebar .sidebar-user{display:flex;width:36px;flex:none;align-items:center;justify-content:center;margin:0;padding:0;border:0}
-    .sidebar .sidebar-user-identity{display:none}
-    .sidebar .sidebar-user>form{margin:0}
 }
 @media(max-width:640px){
     .photographer-grid{grid-template-columns:1fr;gap:16px}

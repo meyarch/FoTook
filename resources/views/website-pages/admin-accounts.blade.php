@@ -75,7 +75,7 @@
                                 @if($user->phone)
                                     <a href="tel:{{ preg_replace('/[^0-9+]/', '', $user->phone) }}">{{ $user->phone }}</a>
                                     @if($whatsappNumber)
-                                        <a class="account-whatsapp-link" href="https://wa.me/{{ $whatsappNumber }}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+                                        <a class="account-whatsapp-link" href="https://wa.me/{{ $whatsappNumber }}" target="_blank" rel="noopener noreferrer">WhatsApp <svg class="link-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
                                     @endif
                                 @else
                                     <span class="account-info-muted">Not provided</span>

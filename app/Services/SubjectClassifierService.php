@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class SubjectClassifierService
@@ -42,7 +43,8 @@ class SubjectClassifierService
 
                     return ['detected_subject' => $result['subject'], 'subject_confidence' => min(1, max(0, (float) $result['confidence'])), 'embedding' => $embedding];
                 }
-            } catch (Throwable) {
+            } catch (Throwable $exception) {
+                Log::error('AI Match subject classifier request failed.', ['exception' => $exception]);
                 // Local image heuristics keep tagging available when the optional classifier is offline.
             }
         }

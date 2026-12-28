@@ -27,6 +27,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -170,9 +171,9 @@ class MarketplaceController extends Controller
             }
             $analysis = [...$colors->analyze($imagePath), ...$subjects->analyze($imagePath)];
         } catch (\Throwable $exception) {
-            report($exception);
+            Log::error('AI Match reference photo analysis failed.', ['exception' => $exception]);
 
-            return response()->json(['message' => 'Could not analyze this reference photo. Use a valid JPEG, PNG, or WebP under 25 MB and try again.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return response()->json(['message' => 'Could not analyze this reference photo. Use a valid JPEG, PNG, or WebP under 20 MB and try again.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         } finally {
             if (is_file($imagePath)) {
                 unlink($imagePath);
