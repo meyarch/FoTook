@@ -26,6 +26,7 @@ if (landing) {
     const reviews = landing.querySelector('[data-reviews]');
     const quotes = JSON.parse(reviews.querySelector('[data-review-data]').textContent);
     const quote = reviews.querySelector('.editorial-quote');
+    const image = reviews.querySelector('.editorial-review-image');
     const previous = reviews.querySelector('[data-review-prev]');
     const next = reviews.querySelector('[data-review-next]');
     let index = 0;
@@ -38,6 +39,7 @@ if (landing) {
         index = (index + direction + quotes.length) % quotes.length;
         quote.querySelector('p').textContent = quotes[index].quote;
         quote.querySelector('footer').textContent = `— ${quotes[index].name}`;
+        if (quotes[index].image) image.src = quotes[index].image;
         animation?.cancel();
         if (!reducedMotion.matches && quote.animate) {
             animation = quote.animate([

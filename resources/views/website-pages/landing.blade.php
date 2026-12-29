@@ -14,8 +14,25 @@
             ->whereHas('photographer', fn ($query) => $query->where('role', 'photographer')->where('status', 'active')
                 ->whereHas('photographerProfile', fn ($profile) => $profile->whereIn('verification_status', ['approved', 'verified'])))
             ->latest('id')->limit(18)->get();
-        $landingReviews = \App\Models\Review::query()->with('customer:id,name')
-            ->whereNotNull('comment')->where('comment', '!=', '')->latest()->limit(5)->get();
+        $reviewQuery = \App\Models\Review::query()
+            ->with([
+                'customer:id,name',
+                'photographer:id,name',
+                'photographer.photographerProfile',
+                'photographer.portfolioItems' => fn ($items) => $items->select(['id', 'photographer_id', 'image_url'])
+                    ->whereNotNull('image_url')->where('image_url', '<>', '')->orderBy('sort_order')->orderBy('id'),
+            ])
+            ->whereNotNull('comment')->where('comment', '<>', '')
+            ->whereHas('photographer', fn ($photographer) => $photographer->where('role', 'photographer')->where('status', 'active')
+                ->whereRaw('LOWER(name) NOT IN (?, ?)', ['aisha rahman', 'mei lin'])
+                ->whereHas('photographerProfile', fn ($profile) => $profile->whereIn('verification_status', ['approved', 'verified'])
+                    ->whereRaw("LOWER(COALESCE(display_name, '')) NOT IN (?, ?)", ['aisha rahman', 'mei lin']))
+                ->where(fn ($image) => $image->whereHas('portfolioItems', fn ($items) => $items->whereNotNull('image_url')->where('image_url', '<>', ''))
+                    ->orWhereHas('photographerProfile', fn ($profile) => $profile->whereNotNull('banner_url')->where('banner_url', '<>', ''))));
+        $landingReviews = (clone $reviewQuery)->whereRaw('LOWER(comment) NOT LIKE ?', ['demo review:%'])->latest('id')->limit(5)->get();
+        if ($landingReviews->isEmpty()) {
+            $landingReviews = (clone $reviewQuery)->latest('id')->limit(5)->get();
+        }
     } catch (\Illuminate\Database\QueryException $exception) {
         report($exception);
         $landingItems = collect();
@@ -26,12 +43,14 @@
     $reviews = $landingReviews->map(fn ($review) => [
         'quote' => $review->comment,
         'name' => $review->customer?->name ?? 'FoTook client',
+        'image' => $review->photographer?->portfolioItems->first()?->image_url
+            ?: $review->photographer?->photographerProfile?->banner_url,
     ])->values()->all();
     if (empty($reviews)) {
         $reviews = [
-            ['quote' => 'A thoughtful way to find a photographer whose work feels like you.', 'name' => 'FoTook experience'],
-            ['quote' => 'Explore portfolios, compare styles, and find a time that works for your shoot.', 'name' => 'FoTook experience'],
-            ['quote' => 'From inspiration to a protected booking, keep your photography plans in one place.', 'name' => 'FoTook experience'],
+            ['quote' => 'A thoughtful way to find a photographer whose work feels like you.', 'name' => 'FoTook experience', 'image' => $fallbackImages[1]],
+            ['quote' => 'Explore portfolios, compare styles, and find a time that works for your shoot.', 'name' => 'FoTook experience', 'image' => $fallbackImages[1]],
+            ['quote' => 'From inspiration to a protected booking, keep your photography plans in one place.', 'name' => 'FoTook experience', 'image' => $fallbackImages[1]],
         ];
     }
 @endphp
@@ -249,6 +268,8 @@
                         ['02', 'Verified Talent', 'Explore curated portfolios from verified photographers matching your vision.'],
                         ['03', 'Escrow Payment', 'Your payment is held securely in escrow and only released after your session is completed.'],
                         ['04', 'Booking Protection', 'Three-day acceptance window with automatic refunds for peace of mind.'],
+                        ['05', 'Location-Based Discovery', 'Find verified photographers by city, map pin, and coverage radius across Malaysia.'],
+                        ['06', 'Live Stage Tracking', 'Track confirmation, shoot day, editing, delivery links, and payment receipts in one place.'],
                     ] as [$number, $heading, $description])
                         <article class="editorial-feature" data-reveal>
                             <span class="editorial-feature-number">{{ $number }}</span>
@@ -259,7 +280,7 @@
             </div>
         </section>
         <section class="editorial-reviews" aria-labelledby="reviews-title" data-reviews>
-            <img class="editorial-review-image" src="{{ $fallbackImages[1] }}" alt="" loading="lazy" decoding="async">
+            <img class="editorial-review-image" src="{{ $reviews[0]['image'] }}" alt="" loading="lazy" decoding="async">
             <div class="editorial-review-shade"></div>
             <div class="editorial-review-content" data-reveal>
                 <span class="editorial-kicker">The FoTook community</span>
