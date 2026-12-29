@@ -272,7 +272,8 @@ document.querySelectorAll('[data-ai-match]').forEach((form) => {
     const discoverForm = document.querySelector('.discovery-toolbar');
     const filterSummary = form.parentElement.querySelector('[data-ai-filter-summary]');
     const filterCount = form.parentElement.querySelector('[data-ai-filter-count]');
-    const filterNames = new Set(['q', 'location', 'lat', 'lng', 'style', 'min_price', 'max_price', 'min_rating', 'available_on']);
+    const filterNames = new Set(['location', 'lat', 'lng', 'style', 'min_price', 'max_price', 'min_rating', 'available_on']);
+    const queryNames = new Set(['q', ...filterNames]);
     const submitLabel = submit.textContent;
     const requestHeaders = () => ({
         Accept: 'application/json',
@@ -309,10 +310,10 @@ document.querySelectorAll('[data-ai-match]').forEach((form) => {
     };
     const activeDiscoverFilters = () => {
         if (!discoverForm) return [];
-        return [...new FormData(discoverForm)].filter(([name, value]) => filterNames.has(name) && String(value).trim() !== '');
+        return [...new FormData(discoverForm)].filter(([name, value]) => queryNames.has(name) && String(value).trim() !== '');
     };
     const updateFilterSummary = () => {
-        const count = activeDiscoverFilters().length;
+        const count = new Set(activeDiscoverFilters().map(([name]) => ['location', 'lat', 'lng'].includes(name) ? 'location' : name)).size;
         filterSummary.hidden = count === 0;
         filterCount.textContent = `Filtered by ${count} active ${count === 1 ? 'filter' : 'filters'}.`;
     };

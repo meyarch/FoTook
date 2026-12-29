@@ -3,6 +3,7 @@
         <div><span class="eyebrow">Customer support</span><h2>Your complaints</h2></div>
     </div>
     <p class="complaint-help">To file a complaint, open an eligible booking in <a href="{{ route('customer.bookings') }}">My Bookings</a>.</p>
+    @include('website-pages.partials.listing-toolbar', ['listingRoute' => 'customer.complaints'])
     @forelse ($complaints as $complaint)
         <details class="panel complaint-card">
             <summary>
@@ -37,6 +38,11 @@
             </div>
         </details>
     @empty
-        <p class="body-copy">No complaints filed.</p>
+        @if ($listing['active'])
+            @include('website-pages.partials.listing-empty', ['listingRoute' => 'customer.complaints'])
+        @else
+            <p class="body-copy">No complaints filed.</p>
+        @endif
     @endforelse
+    @include('website-pages.partials.listing-pagination', ['records' => $complaints])
 </section>

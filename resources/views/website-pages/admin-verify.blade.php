@@ -1,6 +1,6 @@
 <nav class="verification-tabs" aria-label="Verification sections">
     @foreach (['pending' => 'Pending Review', 'verified' => 'Verified Photographers', 'history' => 'Decision History'] as $tab => $label)
-        <a href="{{ route('admin.verify', ['tab' => $tab]) }}" @if ($verificationTab === $tab) aria-current="page" @endif>
+        <a href="{{ request()->fullUrlWithQuery(['tab' => $tab, 'page' => 1]) }}" @if ($verificationTab === $tab) aria-current="page" @endif>
             {{ $label }}
             @if ($tab !== 'history')
                 <span>{{ $tab === 'pending' ? $pendingVerificationCount : $verifiedPhotographerCount }}</span>
@@ -8,13 +8,11 @@
         </a>
     @endforeach
 </nav>
-@if ($verificationTab !== 'pending')
-    @include('website-pages.partials.listing-toolbar', [
-        'listingRoute' => 'admin.verify',
-        'listingTab' => $verificationTab,
-        'listingResetParameters' => ['tab' => $verificationTab],
-    ])
-@endif
+@include('website-pages.partials.listing-toolbar', [
+    'listingRoute' => 'admin.verify',
+    'listingTab' => $verificationTab,
+    'listingResetParameters' => ['tab' => $verificationTab],
+])
 
 @if ($verificationTab === 'pending')
     <div class="verification-grid">

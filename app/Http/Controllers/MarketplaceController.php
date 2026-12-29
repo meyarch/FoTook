@@ -48,13 +48,9 @@ class MarketplaceController extends Controller
             'customer-photographer', 'customer-book' => [...$pageData, ...$this->photographerPageData($request)],
             'customer-payment' => [...$pageData, ...$this->customerPaymentData($request)],
             'customer-bookings' => [...$pageData, ...$this->bookingListing($request, $user, true), 'reviewBookingId' => $request->session()->get('review_booking')],
-            'customer-complaints' => [...$pageData, 'complaints' => Complaint::query()->with(['booking', 'photographer'])->where('customer_id', $user->id)->latest()->get()],
+            'customer-complaints' => [...$pageData, ...$this->customerComplaintListing($request, $user)],
             'customer-complaint-new' => [...$pageData, 'booking' => $this->eligibleComplaintBooking($request), 'eligibleBookings' => $user->customerBookings()->with(['photographer', 'package'])->where('status', 'delivered')->where('payment_status', 'held')->latest()->get()],
-            'photographer-requests' => [...$pageData, 'bookings' => $user->photographerBookings()
-                ->with(['customer', 'package'])
-                ->where('status', 'pending')->where('payment_status', 'held')
-                ->orderByRaw('COALESCE(expires_at, session_starts_at) ASC')
-                ->orderBy('session_starts_at')->orderBy('id')->paginate(20)],
+            'photographer-requests' => [...$pageData, ...$this->photographerRequestListing($request, $user)],
             'photographer-dashboard' => [...$pageData, ...$this->photographerDashboardData($user)],
             'photographer-bookings' => [...$pageData, ...$this->bookingListing($request, $user, false)],
             'photographer-profile' => [...$pageData, 'profile' => $user->photographerProfile()->firstOrCreate(['user_id' => $user->id]), 'verification' => $user->verifications()->latest()->first()],
@@ -70,20 +66,7 @@ class MarketplaceController extends Controller
                 'pendingRefunds' => Booking::query()->with(['customer', 'photographer'])->where('refund_status', 'pending_refund')->latest('cancelled_at')->get(),
                 'pendingPayouts' => Booking::query()->with(['customer', 'photographer'])->where('refund_status', 'refunded')
                     ->where('photographer_comp_amount', '>', 0)->whereNull('payout_paid_at')->latest('refunded_at')->get()],
-            'admin-cancellations' => [
-                ...$pageData,
-                'pendingCancellations' => Booking::query()->with(['customer', 'photographer.photographerProfile'])
-                    ->where('cancellation_status', 'requested')->latest('cancelled_at')->get(),
-                'pendingRefunds' => Booking::query()->with(['customer', 'photographer.photographerProfile'])
-                    ->whereNotNull('cancelled_by')->where('refund_status', 'pending_refund')->latest('cancelled_at')->get(),
-                'pendingPayouts' => Booking::query()->with(['customer', 'photographer.photographerProfile'])
-                    ->whereNotNull('cancelled_by')->where('refund_status', 'refunded')->where('photographer_comp_amount', '>', 0)
-                    ->whereNull('payout_paid_at')->latest('refunded_at')->get(),
-                'cancellationHistory' => Booking::query()->with(['customer', 'photographer.photographerProfile', 'payments'])
-                    ->where(fn (Builder $bookings) => $bookings->whereIn('cancellation_status', ['approved', 'rejected'])
-                        ->orWhereIn('status', ['cancelled', 'rejected']))
-                    ->latest('cancelled_at')->paginate(20)->withQueryString(),
-            ],
+            'admin-cancellations' => [...$pageData, ...$this->cancellationListing($request)],
             'admin-complaints' => [...$pageData, ...$this->complaintListing($request)],
             default => $pageData,
         };
@@ -1053,14 +1036,42 @@ class MarketplaceController extends Controller
 
     private function filteredPhotographersQuery(Request $request): Builder
     {
+        $request->validate([
+            'q' => ['nullable', 'string', 'max:200'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'style' => ['nullable', 'string', 'max:100'],
+            'min_price' => ['nullable', 'numeric', 'min:0'],
+            'max_price' => ['nullable', 'numeric', 'min:0'],
+            'min_rating' => ['nullable', 'numeric', 'between:0,5'],
+            'available_on' => ['nullable', 'date'],
+        ]);
         $query = User::query()->with(['photographerProfile', 'packages' => fn ($builder) => $builder->where('is_active', true), 'portfolioItems' => fn ($builder) => $builder->orderBy('sort_order'), 'verifications']);
         $query->where('role', 'photographer')->where('status', 'active')->whereHas('photographerProfile', fn (Builder $profile) => $profile->whereIn('verification_status', ['approved', 'verified']));
-        if ($request->filled('q')) {
-            $term = '%'.strtolower($request->string('q')->toString()).'%';
-            $query->where(fn (Builder $builder) => $builder->whereRaw('LOWER(name) LIKE ?', [$term])->orWhereHas('photographerProfile', fn (Builder $profile) => $profile->whereRaw('LOWER(location) LIKE ?', [$term])->orWhereRaw('LOWER(CAST(specialties AS TEXT)) LIKE ?', [$term])));
+        $search = mb_strtolower(trim($request->string('q')->toString()));
+        if ($search !== '') {
+            $terms = $search === 'kl' ? ['kl', 'kuala lumpur'] : [$search];
+            $query->where(function (Builder $matches) use ($terms): void {
+                foreach ($terms as $term) {
+                    $pattern = '%'.$term.'%';
+                    $matches->orWhereRaw('LOWER(users.name) LIKE ?', [$pattern])
+                        ->orWhereHas('photographerProfile', fn (Builder $profile) => $profile
+                            ->whereRaw('LOWER(COALESCE(display_name, \'\')) LIKE ?', [$pattern])
+                            ->orWhereRaw('LOWER(COALESCE(location, \'\')) LIKE ?', [$pattern])
+                            ->orWhereRaw('LOWER(COALESCE(location_name, \'\')) LIKE ?', [$pattern])
+                            ->orWhereRaw('LOWER(COALESCE(bio, \'\')) LIKE ?', [$pattern])
+                            ->orWhereRaw('LOWER(CAST(specialties AS TEXT)) LIKE ?', [$pattern]))
+                        ->orWhereHas('packages', fn (Builder $package) => $package->where('is_active', true)
+                            ->where(fn (Builder $text) => $text->whereRaw('LOWER(name) LIKE ?', [$pattern])
+                                ->orWhereRaw('LOWER(COALESCE(description, \'\')) LIKE ?', [$pattern])))
+                        ->orWhereHas('portfolioItems', fn (Builder $portfolio) => $portfolio
+                            ->whereRaw('LOWER(title) LIKE ?', [$pattern])
+                            ->orWhereRaw('LOWER(COALESCE(description, \'\')) LIKE ?', [$pattern]));
+                }
+            });
         }
-        if ($request->filled('location') && ! $request->filled('lat')) {
-            $state = $request->string('location')->toString();
+        $location = trim($request->string('location')->toString());
+        if ($location !== '' && ! $request->filled('lat')) {
+            $state = $location;
             $locationTerms = [
                 'Johor' => ['johor', 'johor bahru', 'batu pahat', 'muar', 'kluang'],
                 'Kedah' => ['kedah', 'alor setar', 'sungai petani', 'langkawi', 'kulim'],
@@ -1079,32 +1090,37 @@ class MarketplaceController extends Controller
                 'Putrajaya' => ['putrajaya'],
                 'Labuan' => ['labuan'],
             ];
-            $terms = $locationTerms[$state] ?? [strtolower($state)];
+            $terms = $locationTerms[$state] ?? (mb_strtolower($state) === 'kl' ? ['kuala lumpur', 'kl'] : [mb_strtolower($state)]);
 
             $query->whereHas('photographerProfile', function (Builder $profile) use ($terms): void {
                 $profile->where(function (Builder $locations) use ($terms): void {
                     foreach ($terms as $term) {
-                        $locations->orWhereRaw('LOWER(location) LIKE ?', ['%'.strtolower($term).'%']);
+                        $locations->orWhereRaw('LOWER(location) LIKE ?', ['%'.mb_strtolower($term).'%'])
+                            ->orWhereRaw('LOWER(COALESCE(location_name, \'\')) LIKE ?', ['%'.mb_strtolower($term).'%']);
                     }
                 });
             });
         }
-        if ($request->filled('style')) {
-            $query->whereHas('photographerProfile', fn (Builder $profile) => $profile->whereRaw('LOWER(CAST(specialties AS TEXT)) LIKE ?', ['%'.strtolower($request->string('style')->toString()).'%']));
+        $style = mb_strtolower(trim($request->string('style')->toString()));
+        if ($style !== '') {
+            $query->whereHas('photographerProfile', fn (Builder $profile) => $profile->whereRaw('LOWER(CAST(specialties AS TEXT)) LIKE ?', ['%'.$style.'%']));
         }
         if ($request->filled('max_price') || $request->filled('min_price')) {
             $query->whereHas('packages', function (Builder $package) use ($request): void {
                 $package->where('is_active', true);
                 if ($request->filled('min_price')) {
-                    $package->where('price', '>=', $request->integer('min_price'));
+                    $package->where('price', '>=', (float) $request->input('min_price'));
                 }
                 if ($request->filled('max_price')) {
-                    $package->where('price', '<=', $request->integer('max_price'));
+                    $package->where('price', '<=', (float) $request->input('max_price'));
                 }
             });
         }
         if ($request->filled('available_on')) {
-            $query->whereHas('availabilitySlots', fn (Builder $slot) => $slot->where('status', 'available')->whereDate('starts_at', $request->input('available_on')));
+            $date = Carbon::parse($request->input('available_on'));
+            $query->whereHas('availabilitySlots', fn (Builder $slot) => $slot->where('status', 'available')
+                ->where('starts_at', '<', $date->copy()->endOfDay())
+                ->where('ends_at', '>', $date->copy()->startOfDay()));
         }
         if ($request->filled('min_rating')) {
             $query->whereRaw('(SELECT AVG(rating) FROM reviews WHERE reviews.photographer_id = users.id) >= ?', [$request->float('min_rating')]);
@@ -1411,6 +1427,100 @@ class MarketplaceController extends Controller
     }
 
     /** @return array<string, mixed> */
+    private function customerComplaintListing(Request $request, User $user): array
+    {
+        $listing = $this->listingOptions($request, ['status' => ['label' => 'Status', 'options' => [
+            '' => 'All statuses', 'open' => 'Open', 'under_review' => 'Under review',
+            'resolved_approved' => 'Resolved · refund', 'resolved_rejected' => 'Resolved · release',
+        ]]], ['newest' => 'Newest', 'oldest' => 'Oldest'], 'Search complaint, booking, or photographer');
+        $query = Complaint::query()->with(['booking', 'photographer'])->where('customer_id', $user->id);
+        if ($listing['filters']['status'] !== '') {
+            $query->where('status', $listing['filters']['status']);
+        }
+        $search = $listing['filters']['search'];
+        if ($search !== '') {
+            $query->where(fn (Builder $complaint) => $complaint->whereLike('reference', "%{$search}%")
+                ->orWhereLike('reason', "%{$search}%")->orWhereLike('description', "%{$search}%")
+                ->orWhereHas('booking', fn (Builder $booking) => $booking->whereLike('reference', "%{$search}%"))
+                ->orWhereHas('photographer', fn (Builder $photographer) => $photographer->whereLike('name', "%{$search}%")));
+        }
+        $query->orderBy('created_at', $listing['filters']['sort'] === 'oldest' ? 'asc' : 'desc')->orderByDesc('id');
+
+        return ['complaints' => $query->paginate(20)->withQueryString(), 'listing' => $listing];
+    }
+
+    /** @return array<string, mixed> */
+    private function photographerRequestListing(Request $request, User $user): array
+    {
+        $listing = $this->listingOptions($request, [], [
+            'newest' => 'Soonest expiring', 'oldest' => 'Latest expiring',
+        ], 'Search customer, booking, or package');
+        $query = $user->photographerBookings()->with(['customer', 'package'])
+            ->where('status', 'pending')->where('payment_status', 'held');
+        $search = $listing['filters']['search'];
+        if ($search !== '') {
+            $query->where(fn (Builder $booking) => $booking->whereLike('reference', "%{$search}%")
+                ->orWhereLike('package_name', "%{$search}%")
+                ->orWhereHas('customer', fn (Builder $customer) => $customer->whereLike('name', "%{$search}%")));
+        }
+        $direction = $listing['filters']['sort'] === 'oldest' ? 'desc' : 'asc';
+        $query->orderByRaw("COALESCE(expires_at, session_starts_at) {$direction}")
+            ->orderBy('session_starts_at', $direction)->orderBy('id');
+
+        return ['bookings' => $query->paginate(20)->withQueryString(), 'listing' => $listing];
+    }
+
+    /** @return array<string, mixed> */
+    private function cancellationListing(Request $request): array
+    {
+        $listing = $this->listingOptions($request, ['queue' => ['label' => 'Queue', 'options' => [
+            '' => 'All queues', 'requests' => 'Pending requests', 'refunds' => 'Pending refunds',
+            'compensation' => 'Pending compensation', 'history' => 'History',
+        ]]], ['newest' => 'Newest', 'oldest' => 'Oldest'], 'Search booking, customer, photographer, or reason');
+        $queue = $listing['filters']['queue'];
+        $search = $listing['filters']['search'];
+        $direction = $listing['filters']['sort'] === 'oldest' ? 'asc' : 'desc';
+        $pendingCancellations = Booking::query()->with(['customer', 'photographer.photographerProfile'])
+            ->where('cancellation_status', 'requested');
+        $pendingRefunds = Booking::query()->with(['customer', 'photographer.photographerProfile'])
+            ->whereNotNull('cancelled_by')->where('refund_status', 'pending_refund');
+        $pendingPayouts = Booking::query()->with(['customer', 'photographer.photographerProfile'])
+            ->whereNotNull('cancelled_by')->where('refund_status', 'refunded')->where('photographer_comp_amount', '>', 0)
+            ->whereNull('payout_paid_at');
+        $cancellationHistory = Booking::query()->with(['customer', 'photographer.photographerProfile', 'payments'])
+            ->where(fn (Builder $bookings) => $bookings->whereIn('cancellation_status', ['approved', 'rejected'])
+                ->orWhereIn('status', ['cancelled', 'rejected']));
+        foreach ([$pendingCancellations, $pendingRefunds, $pendingPayouts, $cancellationHistory] as $query) {
+            $this->searchCancellationBookings($query, $search);
+        }
+
+        return [
+            'listing' => $listing,
+            'cancellationQueue' => $queue,
+            'pendingCancellations' => $queue === 'history' || in_array($queue, ['refunds', 'compensation'], true)
+                ? collect() : $pendingCancellations->orderBy('cancelled_at', $direction)->orderByDesc('id')->get(),
+            'pendingRefunds' => in_array($queue, ['requests', 'compensation', 'history'], true)
+                ? collect() : $pendingRefunds->orderBy('cancelled_at', $direction)->orderByDesc('id')->get(),
+            'pendingPayouts' => in_array($queue, ['requests', 'refunds', 'history'], true)
+                ? collect() : $pendingPayouts->orderBy('refunded_at', $direction)->orderByDesc('id')->get(),
+            'cancellationHistory' => in_array($queue, ['requests', 'refunds', 'compensation'], true)
+                ? Booking::query()->whereRaw('1 = 0')->paginate(20)->withQueryString()
+                : $cancellationHistory->orderBy('cancelled_at', $direction)->orderByDesc('id')->paginate(20)->withQueryString(),
+        ];
+    }
+
+    private function searchCancellationBookings(Builder $query, string $search): void
+    {
+        if ($search === '') {
+            return;
+        }
+        $query->where(fn (Builder $booking) => $booking->whereLike('reference', "%{$search}%")
+            ->orWhereLike('cancel_reason', "%{$search}%")
+            ->orWhereHas('customer', fn (Builder $customer) => $customer->whereLike('name', "%{$search}%"))
+            ->orWhereHas('photographer', fn (Builder $photographer) => $photographer->whereLike('name', "%{$search}%")));
+    }
+
+    /** @return array<string, mixed> */
     private function bookingListing(Request $request, User $user, bool $customer): array
     {
         $statuses = ['' => 'All', 'held' => 'HELD', 'released' => 'RELEASED', 'refunded' => 'REFUNDED', 'disputed' => 'DISPUTED'];
@@ -1419,7 +1529,7 @@ class MarketplaceController extends Controller
         }
         $listing = $this->listingOptions($request, ['status' => ['label' => 'Payment status', 'options' => $statuses]], [
             'newest' => 'Newest shoot date', 'oldest' => 'Oldest shoot date',
-        ]);
+        ], $customer ? 'Search booking, photographer, or package' : 'Search booking, customer, or package');
         $query = Booking::query()->where($customer ? 'customer_id' : 'photographer_id', $user->id)
             ->with(['customer', 'photographer.photographerProfile', 'package', 'payments', 'review']);
         if (! $customer) {
@@ -1427,6 +1537,12 @@ class MarketplaceController extends Controller
             $query->whereIn('status', ['confirmed', 'preparation', 'session', 'editing', 'delivered', 'disputed', 'completed', 'refunded', 'cancelled']);
         }
         $status = $listing['filters']['status'];
+        $search = $listing['filters']['search'];
+        if ($search !== '') {
+            $query->where(fn (Builder $booking) => $booking->whereLike('reference', "%{$search}%")
+                ->orWhereLike('package_name', "%{$search}%")
+                ->orWhereHas($customer ? 'photographer' : 'customer', fn (Builder $person) => $person->whereLike('name', "%{$search}%")));
+        }
         if ($status === 'pending') {
             $query->whereIn('payment_status', ['pending', 'unpaid', 'failed']);
         } elseif ($status !== '') {
@@ -1444,27 +1560,63 @@ class MarketplaceController extends Controller
     private function complaintListing(Request $request): array
     {
         $tab = in_array($request->query('tab'), ['complaints', 'payouts'], true) ? $request->query('tab') : 'complaints';
-        $listing = $this->listingOptions($request, ['status' => ['label' => 'Status', 'options' => [
-            '' => 'All statuses', 'open' => 'Open', 'under_review' => 'Under Review', 'resolved' => 'Resolved',
+        $filterOptions = $tab === 'complaints' ? ['status' => ['label' => 'Status', 'options' => [
+            '' => 'All statuses', 'open' => 'Open', 'under_review' => 'Under review',
+            'resolved_approved' => 'Resolved · refund', 'resolved_rejected' => 'Resolved · release',
             'disputed' => 'Disputed', 'refunded' => 'Refunded', 'released' => 'Released',
-        ]]], ['newest' => 'Newest', 'oldest' => 'Oldest'], defaults: ['status' => 'open']);
-        $query = Complaint::query()->with(['customer', 'photographer.photographerProfile', 'booking']);
-        $status = $listing['filters']['status'];
-        if ($status === 'resolved') {
-            $query->where('status', 'like', 'resolved%');
-        } elseif (in_array($status, ['disputed', 'refunded', 'released'], true)) {
-            $query->whereHas('booking', fn (Builder $booking) => $booking->where('payment_status', $status));
-        } elseif ($status !== '') {
-            $query->where('status', $status);
+        ]]] : ['bank_status' => ['label' => 'Transfer status', 'options' => [
+            '' => 'All payout records', 'ready' => 'Bank details ready', 'missing' => 'Bank details missing',
+        ]]];
+        $listing = $this->listingOptions($request, $filterOptions, ['newest' => 'Newest', 'oldest' => 'Oldest'],
+            'Search booking, customer, photographer, or complaint', $tab === 'complaints' ? ['status' => 'open'] : []);
+        $search = $listing['filters']['search'];
+        if ($tab === 'complaints') {
+            $query = Complaint::query()->with(['customer', 'photographer.photographerProfile', 'booking']);
+            $status = $listing['filters']['status'];
+            if (in_array($status, ['resolved_approved', 'resolved_rejected'], true)) {
+                $query->where('status', $status);
+            } elseif (in_array($status, ['disputed', 'refunded', 'released'], true)) {
+                $query->whereHas('booking', fn (Builder $booking) => $booking->where('payment_status', $status));
+            } elseif ($status !== '') {
+                $query->where('status', $status);
+            }
+            if ($search !== '') {
+                $query->where(fn (Builder $complaint) => $complaint->whereLike('reference', "%{$search}%")
+                    ->orWhereLike('reason', "%{$search}%")->orWhereLike('description', "%{$search}%")
+                    ->orWhereHas('booking', fn (Builder $booking) => $booking->whereLike('reference', "%{$search}%"))
+                    ->orWhereHas('customer', fn (Builder $customer) => $customer->whereLike('name', "%{$search}%"))
+                    ->orWhereHas('photographer', fn (Builder $photographer) => $photographer->whereLike('name', "%{$search}%")));
+            }
+            $query->orderBy('created_at', $listing['filters']['sort'] === 'oldest' ? 'asc' : 'desc')->orderByDesc('id');
+            $complaints = $query->paginate(20)->withQueryString();
+        } else {
+            $complaints = Complaint::query()->whereRaw('1 = 0')->paginate(20)->withQueryString();
         }
-        $query->orderBy('created_at', $listing['filters']['sort'] === 'oldest' ? 'asc' : 'desc')->orderByDesc('id');
 
         $readyPayouts = Booking::query()->with(['customer', 'photographer.photographerProfile'])
             ->where('status', 'completed')->where('payment_status', 'released')->whereNull('payout_paid_at')
-            ->whereDoesntHave('complaints', fn (Builder $complaints) => $complaints->whereIn('status', ['open', 'under_review']))
-            ->latest('completed_at')->paginate(20)->withQueryString();
+            ->whereDoesntHave('complaints', fn (Builder $complaints) => $complaints->whereIn('status', ['open', 'under_review']));
+        if ($tab === 'payouts' && $listing['filters']['bank_status'] === 'ready') {
+            $readyPayouts->whereHas('photographer.photographerProfile', fn (Builder $profile) => $profile
+                ->whereNotNull('bank_name')->where('bank_name', '<>', '')
+                ->whereNotNull('bank_account_number')->where('bank_account_number', '<>', '')
+                ->whereNotNull('bank_account_name')->where('bank_account_name', '<>', ''));
+        } elseif ($tab === 'payouts' && $listing['filters']['bank_status'] === 'missing') {
+            $readyPayouts->where(fn (Builder $booking) => $booking->whereDoesntHave('photographer.photographerProfile')
+                ->orWhereHas('photographer.photographerProfile', fn (Builder $profile) => $profile
+                    ->where(fn (Builder $missing) => $missing->whereNull('bank_name')->orWhere('bank_name', '')
+                        ->orWhereNull('bank_account_number')->orWhere('bank_account_number', '')
+                        ->orWhereNull('bank_account_name')->orWhere('bank_account_name', ''))));
+        }
+        if ($search !== '' && $tab === 'payouts') {
+            $readyPayouts->where(fn (Builder $booking) => $booking->whereLike('reference', "%{$search}%")
+                ->orWhereLike('package_name', "%{$search}%")
+                ->orWhereHas('customer', fn (Builder $customer) => $customer->whereLike('name', "%{$search}%"))
+                ->orWhereHas('photographer', fn (Builder $photographer) => $photographer->whereLike('name', "%{$search}%")));
+        }
+        $readyPayouts->orderBy('completed_at', $listing['filters']['sort'] === 'oldest' ? 'asc' : 'desc')->orderByDesc('id');
 
-        return ['complaints' => $query->paginate(20)->withQueryString(), 'listing' => $listing, 'complaintsTab' => $tab, 'readyPayouts' => $readyPayouts];
+        return ['complaints' => $complaints, 'listing' => $listing, 'complaintsTab' => $tab, 'readyPayouts' => $readyPayouts->paginate(20)->withQueryString()];
     }
 
     /** @return array<string, mixed> */
@@ -1473,6 +1625,7 @@ class MarketplaceController extends Controller
         $listing = $this->listingOptions($request, [
             'role' => ['label' => 'Role', 'options' => ['' => 'All roles', 'customer' => 'Customer', 'photographer' => 'Photographer', 'admin' => 'Admin']],
             'verification' => ['label' => 'Verification', 'options' => ['' => 'All statuses', 'pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected']],
+            'account_status' => ['label' => 'Account status', 'options' => ['' => 'All account statuses', 'active' => 'Active', 'suspended' => 'Suspended', 'banned' => 'Banned']],
         ], ['newest' => 'Newest', 'name' => 'Name A–Z'], 'Search name, email, or location');
         $query = User::query()->with('photographerProfile')->withCount([
             'customerBookings',
@@ -1483,6 +1636,9 @@ class MarketplaceController extends Controller
         $this->searchListingUsers($query, $listing['filters']['search']);
         if ($listing['filters']['role'] !== '') {
             $query->where('role', $listing['filters']['role']);
+        }
+        if ($listing['filters']['account_status'] !== '') {
+            $query->where('status', $listing['filters']['account_status']);
         }
         if ($listing['filters']['verification'] !== '') {
             $statuses = $listing['filters']['verification'] === 'approved' ? ['approved', 'verified'] : [$listing['filters']['verification']];
@@ -1523,9 +1679,10 @@ class MarketplaceController extends Controller
             : [];
         $sortOptions = $tab === 'verified'
             ? ['newest' => 'Newest verified', 'oldest' => 'Oldest verified', 'name' => 'Name A–Z']
-            : ['newest' => 'Newest', 'oldest' => 'Oldest'];
+            : ($tab === 'pending' ? ['newest' => 'Newest submitted', 'oldest' => 'Oldest submitted', 'name' => 'Name A–Z']
+                : ['newest' => 'Newest', 'oldest' => 'Oldest']);
         $listing = $this->listingOptions($request, $filterOptions, $sortOptions,
-            $tab === 'pending' ? null : ($tab === 'history' ? 'Search photographer, admin, or note' : 'Search name, email, or location'));
+            $tab === 'history' ? 'Search photographer, admin, or note' : 'Search name, email, or location');
         if ($tab === 'history' && $listing['filters']['action'] === '' && in_array($status, ['rejected', 'revoked'], true)) {
             $listing['filters']['action'] = $status;
         }
@@ -1540,8 +1697,22 @@ class MarketplaceController extends Controller
 
         if ($tab === 'pending') {
             $query = PhotographerVerification::query()->with('photographer.photographerProfile')->where('status', 'pending');
-            $data['verifications'] = $query->orderByRaw('CASE WHEN submitted_at IS NULL THEN 1 ELSE 0 END')
-                ->orderBy('submitted_at')->orderBy('id')->paginate(20);
+            if ($search !== '') {
+                $query->whereHas('photographer', function (Builder $photographer) use ($search): void {
+                    $photographer->where(fn (Builder $user) => $user->whereLike('name', "%{$search}%")
+                        ->orWhereLike('email', "%{$search}%")
+                        ->orWhereHas('photographerProfile', fn (Builder $profile) => $profile
+                            ->whereLike('display_name', "%{$search}%")->orWhereLike('location', "%{$search}%")
+                            ->orWhereLike('location_name', "%{$search}%")));
+                });
+            }
+            if ($sort === 'name') {
+                $query->orderBy(User::query()->select('name')->whereColumn('users.id', 'photographer_verifications.photographer_id'));
+            } else {
+                $query->orderByRaw('CASE WHEN submitted_at IS NULL THEN 1 ELSE 0 END')
+                    ->orderBy('submitted_at', $sort === 'oldest' ? 'asc' : 'desc');
+            }
+            $data['verifications'] = $query->orderBy('id')->paginate(20)->withQueryString();
         } elseif ($tab === 'verified') {
             $query = PhotographerProfile::query()->select('photographer_profiles.*')->with('user')
                 ->whereIn('verification_status', ['approved', 'verified'])

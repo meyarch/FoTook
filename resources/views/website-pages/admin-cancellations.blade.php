@@ -1,3 +1,5 @@
+@include('website-pages.partials.listing-toolbar', ['listingRoute' => 'admin.cancellations'])
+@if ($cancellationQueue === '' || $cancellationQueue === 'requests')
 <section class="panel admin-refund-panel">
     <div class="panel-heading"><div><span class="eyebrow">Admin review</span><h2>Pending Requests</h2></div></div>
     @forelse ($pendingCancellations as $booking)
@@ -12,8 +14,11 @@
     @endforelse
 </section>
 
+@endif
+@if ($cancellationQueue === '' || $cancellationQueue === 'refunds' || $cancellationQueue === 'compensation')
 <section class="panel admin-refund-panel">
     <div class="panel-heading"><div><span class="eyebrow">Manual bank transfers</span><h2>Pending Cancellation Payments</h2></div></div>
+    @if ($cancellationQueue !== 'compensation')
     @forelse ($pendingRefunds as $booking)
         <article class="booking-detail-list">
             <div><dt>Customer refund</dt><dd>{{ $booking->reference }} · {{ $booking->customer->name }} · {{ $booking->currency }} {{ number_format((float) $booking->refund_amount, 2) }}</dd></div>
@@ -28,7 +33,9 @@
     @empty
         <p class="muted-line">No cancellation refunds are waiting for transfer.</p>
     @endforelse
+    @endif
 
+    @if ($cancellationQueue !== 'refunds')
     @forelse ($pendingPayouts as $booking)
         <article class="booking-detail-list">
             <div><dt>Photographer compensation</dt><dd>{{ $booking->reference }} · {{ $booking->photographer->name }} · {{ $booking->currency }} {{ number_format((float) $booking->photographer_comp_amount, 2) }}</dd></div>
@@ -42,8 +49,11 @@
     @empty
         <p class="muted-line">No cancellation compensation is waiting for transfer.</p>
     @endforelse
+    @endif
 </section>
 
+@endif
+@if ($cancellationQueue === '' || $cancellationQueue === 'history')
 <section class="panel admin-refund-panel">
     <div class="panel-heading"><div><span class="eyebrow">Audit archive</span><h2>Cancellation History</h2></div></div>
     @forelse ($cancellationHistory as $booking)
@@ -61,3 +71,4 @@
     @endforelse
     @include('website-pages.partials.listing-pagination', ['records' => $cancellationHistory])
 </section>
+@endif

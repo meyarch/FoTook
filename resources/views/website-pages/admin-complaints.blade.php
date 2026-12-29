@@ -1,9 +1,12 @@
 <nav class="admin-financial-tabs" aria-label="Financial queues">
-    <a class="{{ $complaintsTab === 'complaints' ? 'active' : '' }}" href="{{ route('admin.complaints', ['tab' => 'complaints']) }}">Complaints</a>
-    <a class="{{ $complaintsTab === 'payouts' ? 'active' : '' }}" href="{{ route('admin.complaints', ['tab' => 'payouts']) }}">Ready for Payout</a>
+    <a class="{{ $complaintsTab === 'complaints' ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['tab' => 'complaints', 'page' => 1]) }}">Complaints</a>
+    <a class="{{ $complaintsTab === 'payouts' ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['tab' => 'payouts', 'page' => 1]) }}">Ready for Payout</a>
 </nav>
+@include('website-pages.partials.listing-toolbar', [
+    'listingRoute' => 'admin.complaints', 'listingTab' => $complaintsTab,
+    'listingResetParameters' => ['tab' => $complaintsTab],
+])
 @if ($complaintsTab === 'complaints')
-@include('website-pages.partials.listing-toolbar', ['listingRoute' => 'admin.complaints'])
 <div class="complaint-admin-layout" data-complaint-workspace>
     <section class="panel complaint-queue">
         <div class="panel-heading"><div><span class="eyebrow">Complaint records</span><h2>Complaints ({{ $complaints->total() }})</h2></div></div>

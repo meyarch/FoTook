@@ -1,3 +1,4 @@
+@include('website-pages.partials.listing-toolbar', ['listingRoute' => 'photographer.requests'])
 <section class="request-list">
     @forelse ($bookings as $booking)
         <article class="panel request-card">
@@ -25,7 +26,11 @@
             </div>
         </article>
     @empty
-        <div class="empty-state"><strong>No pending booking requests.</strong><span>New paid requests appear here.</span></div>
+        @if ($listing['active'])
+            @include('website-pages.partials.listing-empty', ['listingRoute' => 'photographer.requests'])
+        @else
+            <div class="empty-state"><strong>No pending booking requests.</strong><span>New paid requests appear here.</span></div>
+        @endif
     @endforelse
     @include('website-pages.partials.listing-pagination', ['records' => $bookings])
 </section>

@@ -1,7 +1,11 @@
 <div class="discovery-control-row"><form class="discovery-toolbar" method="GET" action="{{ route('customer.discover') }}">
     <input type="hidden" name="view" value="{{ request('view', 'photographers') }}">
     <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" name="q" value="{{ request('q') }}" placeholder="Search by name, location, or style" aria-label="Search photographers"></label>
-    @php($activeFilterCount = collect(['location', 'style', 'min_price', 'max_price', 'min_rating', 'available_on'])->filter(fn ($field) => request()->filled($field))->count())
+    @php($activeFilterCount = collect([
+        filled(trim((string) request('location'))) || (request()->filled('lat') && request()->filled('lng')),
+        filled(trim((string) request('style'))), request()->filled('min_price'), request()->filled('max_price'),
+        request()->filled('min_rating'), request()->filled('available_on'),
+    ])->filter()->count())
     <details class="discovery-filters" data-discovery-filters>
         <summary class="button button-outline discovery-filters-trigger">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg>
@@ -24,7 +28,7 @@
     <label class="field"><span>Available on</span><input type="date" name="available_on" min="{{ now()->toDateString() }}" value="{{ request('available_on') }}"></label>
             </div>
             <div class="discovery-filters-footer">
-                <a class="button button-outline" href="{{ route('customer.discover') }}">Clear filters</a>
+                <a class="button button-outline" href="{{ route('customer.discover', request()->except(['location', 'lat', 'lng', 'style', 'min_price', 'max_price', 'min_rating', 'available_on'])) }}">Clear filters</a>
                 <button class="button button-dark" type="submit">Apply filters</button>
             </div>
         </div>
@@ -36,7 +40,7 @@
         <summary class="button button-ai-match">✦ AI Match</summary>
         <div class="ai-match-popover">
             <div class="ai-match-heading"><p>Upload a reference photo. FoTook matches subject, color, and visual style.</p><button class="popover-close" type="button" data-ai-match-close aria-label="Close AI Match">×</button></div>
-            <p class="ai-match-filter-summary" data-ai-filter-summary hidden><span data-ai-filter-count></span> <a href="{{ route('customer.discover') }}">Clear filters</a></p>
+            <p class="ai-match-filter-summary" data-ai-filter-summary hidden><span data-ai-filter-count></span> <a href="{{ route('customer.discover', request()->except(['location', 'lat', 'lng', 'style', 'min_price', 'max_price', 'min_rating', 'available_on'])) }}">Clear filters</a></p>
             <form data-ai-match method="POST" action="{{ route('customer.discover.match') }}" enctype="multipart/form-data" class="form-grid">
                 @csrf
                 <label class="field ai-match-upload">
@@ -69,7 +73,7 @@
     <a href="{{ request()->fullUrlWithQuery(['view' => 'portfolios']) }}" @if (request('view') === 'portfolios') aria-current="page" @endif>Portfolios</a>
 </nav>
 @if (count($photographers) === 0)
-    <div class="empty-state"><strong>No verified photographers match those filters.</strong><span>Try changing the location, style, budget, or date.</span></div>
+    <div class="empty-state"><strong>No verified photographers match those filters.</strong><span>Try changing the location, style, budget, or date.</span><a class="button button-outline" href="{{ route('customer.discover', request()->except(['location', 'lat', 'lng', 'style', 'min_price', 'max_price', 'min_rating', 'available_on'])) }}">Clear filters</a></div>
 @elseif (request('view') === 'portfolios')
     @php($portfolioCount = collect($photographers)->sum(fn ($photographer) => $photographer['portfolioItems']->count()))
     @if ($portfolioCount > 0)
