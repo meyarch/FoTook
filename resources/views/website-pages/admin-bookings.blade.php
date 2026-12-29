@@ -78,5 +78,11 @@
             <div><dt>Booking status</dt><dd>{{ $booking->status === 'rejected_expired' ? 'Rejected (Expired)' : ucfirst($booking->status) }}</dd></div>
             @if($booking->expires_at)<div><dt>Request expires</dt><dd>{{ $booking->expires_at->format('M j, Y · g:i A') }}</dd></div>@endif
         </dl>
+        @if ($booking->refund_receipt_path || $booking->payout_receipt_path)
+            <div class="card-actions">
+                @if ($booking->refund_receipt_path)<a class="button button-outline" href="{{ route('bookings.refund-receipt', $booking) }}">View Refund Receipt</a>@endif
+                @if ($booking->payout_receipt_path)<a class="button button-outline" href="{{ route('bookings.payout-receipt', $booking) }}">View Payout Receipt</a>@endif
+            </div>
+        @endif
     </dialog>
 @endforeach

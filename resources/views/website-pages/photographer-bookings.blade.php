@@ -35,7 +35,14 @@
             @if ($booking->cancellation_status === 'requested')
                 <p class="booking-expiry">Cancellation request sent to Admin. {{ $booking->cancel_reason }}</p>
             @elseif (in_array($booking->status, ['confirmed', 'preparation', 'session', 'editing'], true) && $booking->cancellation_status !== 'requested')
-                <form class="panel form-grid" method="POST" action="{{ route('photographer.bookings.cancellation-request', $booking) }}">@csrf<h3 class="field-wide">Request Cancellation</h3><p class="field-wide muted-line">Admin review is required. Approved requests refund the customer in full and add one cancellation strike.</p><label class="field field-wide"><span>Reason</span><textarea name="reason" rows="2" maxlength="2000" required></textarea></label><button class="button button-outline" type="submit">Send Cancellation Request</button></form>
+                @if ($booking->session_starts_at->isFuture() && in_array($booking->status, ['confirmed', 'preparation'], true))
+                    <div class="card-actions"><button class="button button-outline" type="button" data-booking-dialog-open="photographer-cancel-{{ $booking->id }}">Request Cancellation</button></div>
+                    <dialog class="cancellation-dialog" id="photographer-cancel-{{ $booking->id }}" aria-labelledby="photographer-cancel-title-{{ $booking->id }}">
+                        <header class="cancellation-dialog-head"><h2 id="photographer-cancel-title-{{ $booking->id }}">Request Cancellation</h2><form method="dialog"><button class="button button-outline" type="submit">Close</button></form></header>
+                        <p class="cancellation-fee-notice">Confirmed bookings cannot be cancelled directly. Submitting sends a request for Admin review and may result in a cancellation strike.</p>
+                        <form class="form-grid" method="POST" action="{{ route('photographer.bookings.cancellation-request', $booking) }}">@csrf<label class="field field-wide"><span>Reason</span><textarea name="reason" rows="2" maxlength="2000" required></textarea></label><button class="button button-outline" type="submit">Send Cancellation Request</button></form>
+                    </dialog>
+                @endif
             @endif
             @if (isset($stages[$booking->status]))
                 <div class="timeline photographer-timeline">

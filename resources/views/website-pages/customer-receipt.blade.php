@@ -115,7 +115,7 @@
                     </div>
                 </header>
                 <h1>Payment receipt</h1>
-                @if ($booking->refund_status === 'refunded' && $booking->refund_receipt_path)
+                @if ($booking->refund_receipt_path)
                     <div class="receipt-statuses"><span class="receipt-badge">Refunded · {{ $booking->currency }} {{ number_format((float) $booking->refund_amount, 2) }}</span><a class="button button-outline" href="{{ route('bookings.refund-receipt', $booking) }}">View Refund Receipt</a></div>
                 @endif
                 @if ($booking->delivery_link)
