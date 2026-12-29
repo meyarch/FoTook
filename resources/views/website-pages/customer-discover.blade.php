@@ -90,7 +90,28 @@
         @foreach ($photographers as $photographer)
             @php($profileUrl = route('customer.photographer', ['photographer_id' => $photographer['id']]))
             @php($bookUrl = route('customer.book', ['photographer_id' => $photographer['id']]))
-            <article class="photographer-card"><a class="photographer-image" href="{{ $profileUrl }}" style="background-image:url('{{ str_starts_with($photographer['photo'], 'http') ? $photographer['photo'] : 'https://images.unsplash.com/'.$photographer['photo'].'?auto=format&fit=crop&w=900&q=82' }}')"><span class="verified-tag">✓ Verified</span></a><div class="photographer-card-body"><div class="card-title-row"><a href="{{ $profileUrl }}"><h2>{{ $photographer['name'] }}</h2></a><span class="rating">★ {{ $photographer['rating'] }}</span></div><p class="muted-line">{{ $photographer['place'] }} <span>·</span> {{ $photographer['style'] }}</p>@if ($photographer['distance_km'] !== null)<p class="distance-badge">{{ number_format($photographer['distance_km'], 1) }} KM AWAY · COVERS {{ $photographer['coverage_radius_km'] }} KM</p>@endif<div class="card-meta"><span>{{ $photographer['reviews'] }} reviews</span><strong>from {{ $photographer['price'] }}</strong></div><div class="card-actions"><a class="button button-outline" href="{{ $profileUrl }}">View photographer</a><a class="button button-dark" href="{{ $bookUrl }}">Book</a></div></div></article>
+            <article class="photographer-card">
+                <a class="photographer-image" href="{{ $profileUrl }}">
+                    @if ($photographer['banner'])<img src="{{ $photographer['banner'] }}" alt="" loading="lazy" decoding="async">@endif
+                    <span class="verified-tag">✓ Verified</span>
+                </a>
+                <div class="photographer-card-body">
+                    <div class="photographer-card-identity">
+                        @if ($photographer['avatar'])
+                            <img class="photographer-card-avatar" src="{{ $photographer['avatar'] }}" alt="" loading="lazy" decoding="async">
+                        @else
+                            <span class="photographer-card-avatar photographer-card-avatar-fallback" aria-hidden="true">{{ collect(preg_split('/\s+/', trim($photographer['name'])))->take(2)->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))->implode('') }}</span>
+                        @endif
+                        <div class="photographer-card-identity-copy">
+                            <div class="card-title-row"><a href="{{ $profileUrl }}"><h2>{{ $photographer['name'] }}</h2></a><span class="rating">★ {{ $photographer['rating'] }}</span></div>
+                            <p class="muted-line">{{ $photographer['place'] }} <span>·</span> {{ $photographer['style'] }}</p>
+                        </div>
+                    </div>
+                    @if ($photographer['distance_km'] !== null)<p class="distance-badge">{{ number_format($photographer['distance_km'], 1) }} KM AWAY · COVERS {{ $photographer['coverage_radius_km'] }} KM</p>@endif
+                    <div class="card-meta"><span>{{ $photographer['reviews'] }} reviews</span><strong>from {{ $photographer['price'] }}</strong></div>
+                    <div class="card-actions"><a class="button button-outline" href="{{ $profileUrl }}">View photographer</a><a class="button button-dark" href="{{ $bookUrl }}">Book</a></div>
+                </div>
+            </article>
         @endforeach
     </div>
 @endif

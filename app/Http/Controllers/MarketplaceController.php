@@ -1115,15 +1115,20 @@ class MarketplaceController extends Controller
 
     private function discoveryCard(User $photographer): array
     {
+        $profile = $photographer->photographerProfile;
+        $firstPortfolioImage = $photographer->portfolioItems->first()?->image_url;
+
         return [
             'id' => $photographer->id,
-            'name' => $photographer->photographerProfile->display_name ?: $photographer->name,
-            'place' => $photographer->photographerProfile->location ?: 'Location not set',
-            'style' => implode(', ', $photographer->photographerProfile->specialties ?? []),
+            'name' => $profile->display_name ?: $photographer->name,
+            'place' => $profile->location ?: 'Location not set',
+            'style' => implode(', ', $profile->specialties ?? []),
             'rating' => number_format((float) Review::query()->where('photographer_id', $photographer->id)->avg('rating'), 1),
             'reviews' => (string) Review::query()->where('photographer_id', $photographer->id)->count(),
             'price' => $photographer->packages->min('price') ? 'MYR '.number_format((float) $photographer->packages->min('price'), 2) : 'MYR 0.00',
-            'photo' => $photographer->portfolioItems->first()?->image_url ?: 'photo-1534528741775-53994a69daeb',
+            'photo' => $firstPortfolioImage ?: 'photo-1534528741775-53994a69daeb',
+            'banner' => $profile->banner_url ?: $firstPortfolioImage,
+            'avatar' => $profile->avatar_url ?: $photographer->avatar_url,
             'portfolioItems' => $photographer->portfolioItems,
         ];
     }
