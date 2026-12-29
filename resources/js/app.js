@@ -3,6 +3,17 @@ import './landing.js';
 import './dashboard-charts.js';
 import './location-picker.js';
 
+const registrationRole = document.querySelector('[data-registration-role]');
+const googleAuthLink = document.querySelector('[data-google-auth-link]');
+const updateGoogleAuthRole = () => {
+    if (!registrationRole || !googleAuthLink) return;
+    const url = new URL(googleAuthLink.href, window.location.origin);
+    url.searchParams.set('role', registrationRole.value);
+    googleAuthLink.href = url.toString();
+};
+registrationRole?.addEventListener('change', updateGoogleAuthRole);
+updateGoogleAuthRole();
+
 if ('serviceWorker' in navigator && (window.isSecureContext || ['localhost', '127.0.0.1'].includes(window.location.hostname))) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js').catch((error) => {

@@ -49,7 +49,8 @@
     </div>
 @endif
     @if ($page === 'register')
-        <label class="field"><span>I’m joining as</span><select name="role"><option value="customer" @selected(old('role', $registrationRole ?? 'customer') === 'customer')>Customer</option><option value="photographer" @selected(old('role', $registrationRole ?? 'customer') === 'photographer')>Photographer</option></select></label>
+        <label class="field"><span>I’m joining as</span><select name="role" data-registration-role><option value="customer" @selected(old('role', $registrationRole ?? 'customer') === 'customer')>Customer</option><option value="photographer" @selected(old('role', $registrationRole ?? 'customer') === 'photographer')>Photographer</option></select></label>
+        <p class="muted-line">Photographers can finish location, coverage, and payout details in their profile.</p>
         <div data-photographer-signup @if (old('role', $registrationRole ?? 'customer') !== 'photographer') hidden @endif>
             @include('website-pages.partials.location-picker', [
                 'locationMode' => 'signup',
@@ -70,7 +71,7 @@
     <div style="height: 1px; flex: 1; background: #E5E1D8;"></div>
 </div>
 
-<a href="{{ route('auth.google') }}"
+<a href="{{ route('auth.google') }}" data-google-auth-link
    style="display: flex; width: 100%; align-items: center; justify-content: center; gap: 10px; border-radius: 8px; border: 1px solid #D6D1C7; background: #FFFFFF; padding: 10px 16px; font-size: 14px; font-weight: 500; color: #1A1C1A; text-decoration: none;">
     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
