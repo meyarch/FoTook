@@ -26,8 +26,9 @@
             @endif
             @if ($booking->delivery_link)
                 <div class="card-actions"><a class="button button-outline" href="{{ $booking->delivery_link }}" target="_blank" rel="noopener noreferrer">Open delivery link</a></div>
-            @elseif (in_array($booking->status, ['confirmed', 'preparation'], true) && $booking->session_starts_at->isFuture())
-                <form class="panel form-grid" method="POST" action="{{ route('photographer.bookings.delivery-link', $booking) }}">@csrf<h3 class="field-wide">Deliver edited photos</h3><label class="field field-wide"><span>Secure Google Drive, Dropbox, WeTransfer, or other HTTPS link</span><input type="url" name="delivery_link" required maxlength="2048" placeholder="https://"></label><button class="button button-dark" type="submit">Send Delivery Link</button></form>
+            @endif
+            @if (in_array($booking->status, ['editing', 'delivered', 'completed'], true))
+                <form class="panel form-grid" method="POST" action="{{ route('photographer.bookings.delivery-link', $booking) }}">@csrf<h3 class="field-wide">{{ $booking->delivery_link ? 'Update Delivery Link' : 'Attach Delivery Link' }}</h3><label class="field field-wide"><span>Secure Google Drive, Dropbox, WeTransfer, or other HTTPS link</span><input type="url" name="delivery_link" value="{{ $booking->delivery_link }}" required maxlength="2048" placeholder="https://"></label><button class="button button-dark" type="submit">{{ $booking->delivery_link ? 'Update Delivery Link' : 'Send Delivery Link' }}</button></form>
             @endif
             @if ($booking->payout_receipt_path)
                 <div class="card-actions"><a class="button button-outline" href="{{ route('bookings.payout-receipt', $booking) }}">View Payout Receipt</a></div>

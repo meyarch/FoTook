@@ -67,7 +67,9 @@ class AppServiceProvider extends ServiceProvider
                     ->where(fn ($query) => $query->where('payment_status', 'disputed')
                         ->orWhere('status', 'disputed')
                         ->orWhereHas('complaints', fn ($complaints) => $complaints->whereIn('status', ['open', 'under_review'])))
-                    ->count();
+                    ->count()
+                    + Booking::query()->where('status', 'completed')->where('payment_status', 'released')->whereNull('payout_paid_at')
+                        ->whereDoesntHave('complaints', fn ($complaints) => $complaints->whereIn('status', ['open', 'under_review']))->count();
                 $sidebarCounts['cancellations'] = Booking::query()->where('cancellation_status', 'requested')->count()
                     + Booking::query()->whereNotNull('cancelled_by')->where('refund_status', 'pending_refund')->count()
                     + Booking::query()->whereNotNull('cancelled_by')->where('photographer_comp_amount', '>', 0)

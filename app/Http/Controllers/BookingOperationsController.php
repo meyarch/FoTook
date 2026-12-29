@@ -137,10 +137,10 @@ class BookingOperationsController extends Controller
     public function deliver(Request $request, Booking $booking): RedirectResponse
     {
         abort_unless($booking->photographer_id === $request->user()->id, 403);
-        abort_unless(in_array($booking->status, ['confirmed', 'preparation', 'session', 'editing'], true)
+        abort_unless(in_array($booking->status, ['editing', 'delivered', 'completed'], true)
             && $booking->cancellation_status !== 'requested', 409);
         $data = $request->validate(['delivery_link' => ['required', 'url', 'starts_with:https://', 'max:2048']]);
-        $booking->update(['delivery_link' => $data['delivery_link'], 'status' => 'delivered']);
+        $booking->update(['delivery_link' => $data['delivery_link'], 'status' => $booking->status === 'completed' ? 'completed' : 'delivered']);
 
         $this->notifyUser($booking->customer, new PortalNotification(
             'Photos are ready', "Your photographer shared the delivery link for {$booking->reference}.",
@@ -190,13 +190,11 @@ class BookingOperationsController extends Controller
                 : "The cancellation request for {$booking->reference} was declined.",
             '/customer/bookings', $approved ? '$' : '!'
         ));
-        if ($booking->cancelled_by === 'photographer') {
-            $this->notifyUser($photographer, new PortalNotification(
-                $approved ? 'Cancellation approved' : 'Cancellation declined',
-                $approved ? "{$booking->reference} was cancelled. Admin will process the customer's refund." : "The cancellation request for {$booking->reference} was declined.",
-                '/photographer/bookings', $approved ? '$' : '!'
-            ));
-        }
+        $this->notifyUser($photographer, new PortalNotification(
+            $approved ? 'Cancellation approved' : 'Cancellation declined',
+            $approved ? "{$booking->reference} was cancelled. Admin will process the customer's refund." : "The cancellation request for {$booking->reference} was declined.",
+            '/photographer/bookings', $approved ? '$' : '!'
+        ));
 
         return back()->with('status', $approved ? 'Cancellation approved.' : 'Cancellation request declined.');
     }

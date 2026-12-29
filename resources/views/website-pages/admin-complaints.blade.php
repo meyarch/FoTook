@@ -43,7 +43,7 @@
                     @endforelse
                 </div>
                 <div class="complaint-escrow-summary"><span>{{ $complaint->booking->paymentLabel() }}</span><strong>{{ $complaint->booking->currency }} {{ number_format((float)$complaint->booking->subtotal + (float)$complaint->booking->platform_fee, 2) }}</strong></div>
-                <div class="complaint-parties">
+                <div class="complaint-parties complaint-bank-details">
                     <div><small>Customer refund bank</small><strong>{{ $complaint->refund_bank_name ?: 'Not provided' }} · {{ $complaint->refund_account_number ?: 'Not provided' }} · {{ $complaint->refund_account_name ?: 'Not provided' }} @if($complaint->refund_phone)· {{ $complaint->refund_phone }}@endif</strong></div>
                     <div><small>Photographer payout bank</small><strong>{{ $complaint->photographer->photographerProfile?->bank_name ?: 'Not provided' }} · {{ $complaint->photographer->photographerProfile?->bank_account_number ?: 'Not provided' }} · {{ $complaint->photographer->photographerProfile?->bank_account_name ?: 'Not provided' }} @if($complaint->photographer->photographerProfile?->bank_phone)· {{ $complaint->photographer->photographerProfile->bank_phone }}@endif</strong></div>
                 </div>
