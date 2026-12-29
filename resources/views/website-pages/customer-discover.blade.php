@@ -77,7 +77,7 @@
             @foreach ($photographers as $photographer)
                 @foreach ($photographer['portfolioItems'] as $portfolioItem)
                     <a class="discover-portfolio-card" href="{{ route('customer.photographer', ['photographer_id' => $photographer['id']]) }}#portfolio">
-                        <span class="discover-portfolio-image"><img src="{{ $portfolioItem->image_url }}" alt="{{ $portfolioItem->title }}" loading="lazy"><span class="discover-portfolio-tint" aria-hidden="true"></span><span class="discover-portfolio-overlay"><strong>{{ $portfolioItem->title }}</strong><small>By {{ $photographer['name'] }}</small><small>{{ $portfolioItem->subject_label ?: 'Subject unavailable' }} · {{ $portfolioItem->mood_label ?: 'Mood unavailable' }}</small><span class="ai-swatches">@foreach($portfolioItem->color_profile['swatches'] ?? [] as $swatch)<i style="background:{{ $swatch['hex'] }}"></i>@endforeach</span></span></span>
+                        <span class="discover-portfolio-image"><img src="{{ $portfolioItem->image_url }}" alt="{{ $portfolioItem->title }}" loading="lazy" decoding="async"><span class="discover-portfolio-tint" aria-hidden="true"></span><span class="discover-portfolio-overlay"><strong>{{ $portfolioItem->title }}</strong><small>By {{ $photographer['name'] }}</small><small>{{ $portfolioItem->subject_label ?: 'Subject unavailable' }} · {{ $portfolioItem->mood_label ?: 'Mood unavailable' }}</small><span class="ai-swatches">@foreach($portfolioItem->color_profile['swatches'] ?? [] as $swatch)<i style="background:{{ $swatch['hex'] }}"></i>@endforeach</span></span></span>
                     </a>
                 @endforeach
             @endforeach

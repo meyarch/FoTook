@@ -198,6 +198,7 @@
     .editorial-feature { grid-template-columns: 30px 1fr; gap: 8px 12px; }
     .editorial-feature p { grid-column: 2; }
     .editorial-review-content { width: 88%; margin-left: 6%; }
+    .editorial-review-controls button { display: grid; flex: none; place-items: center; padding: 0; }
     .editorial-review-shade { background: rgba(16,20,17,.78); }
     .editorial-mosaic { grid-template-columns: repeat(2, 1fr); gap: 6px; }
     .editorial-tile:nth-child(n) { grid-column: span 1; grid-row: span 2; }

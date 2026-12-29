@@ -9,6 +9,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 class SupabaseStorageService
 {
     private const PRIVATE_MARKER = 'supabase-private:';
+    private const PRIVATE_BUCKET_MARKER = 'supabase-private-bucket:';
 
     public function upload(string $path, string $binaryContents, string $mimeType): string
     {
@@ -18,12 +19,14 @@ class SupabaseStorageService
         return $this->publicUrl($bucket, $path);
     }
 
-    public function uploadPrivate(string $path, string $binaryContents, string $mimeType): string
+    public function uploadPrivate(string $path, string $binaryContents, string $mimeType, ?string $bucket = null): string
     {
-        $bucket = config('services.supabase.private_bucket', 'fotook-private');
+        $bucket ??= config('services.supabase.private_bucket', 'fotook-private');
         $this->putObject($bucket, $path, $binaryContents, $mimeType);
 
-        return self::PRIVATE_MARKER.$path;
+        return $bucket === config('services.supabase.private_bucket', 'fotook-private')
+            ? self::PRIVATE_MARKER.$path
+            : self::PRIVATE_BUCKET_MARKER.$bucket.':'.$path;
     }
 
     public function delete(string $publicUrlOrPath): bool
@@ -55,7 +58,7 @@ class SupabaseStorageService
     public function downloadPrivate(string $storedPath): HttpResponse
     {
         $object = $this->resolveObject($storedPath);
-        abort_unless($object !== null && str_starts_with($storedPath, self::PRIVATE_MARKER), 404);
+        abort_unless($object !== null && (str_starts_with($storedPath, self::PRIVATE_MARKER) || str_starts_with($storedPath, self::PRIVATE_BUCKET_MARKER)), 404);
         $response = $this->request()->get($this->baseUrl().'/storage/v1/object/authenticated/'.$this->encodePath($object['bucket'].'/'.$object['path']))->throw();
 
         return response($response->body())
@@ -123,6 +126,12 @@ class SupabaseStorageService
     {
         if (str_starts_with($reference, self::PRIVATE_MARKER)) {
             return ['bucket' => config('services.supabase.private_bucket', 'fotook-private'), 'path' => substr($reference, strlen(self::PRIVATE_MARKER))];
+        }
+
+        if (str_starts_with($reference, self::PRIVATE_BUCKET_MARKER)) {
+            [$bucket, $path] = explode(':', substr($reference, strlen(self::PRIVATE_BUCKET_MARKER)), 2);
+
+            return $bucket !== '' && $path !== '' ? ['bucket' => $bucket, 'path' => $path] : null;
         }
 
         if (filter_var($reference, FILTER_VALIDATE_URL)) {

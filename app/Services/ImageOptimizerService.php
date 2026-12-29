@@ -8,7 +8,7 @@ class ImageOptimizerService
     {
     }
 
-    public function optimize(string $imagePath, int $maxDimension = 2048): string
+    public function optimize(string $imagePath, int $maxDimension = 1600): string
     {
         if (! function_exists('imagecreatefromstring') || ! function_exists('imagewebp')) {
             if (class_exists(\Imagick::class)) {

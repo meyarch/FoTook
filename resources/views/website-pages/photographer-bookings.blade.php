@@ -24,6 +24,19 @@
             @if (filled(trim((string) $booking->customer_notes)))
                 <p class="booking-customer-notes"><strong>Customer notes:</strong> {{ $booking->customer_notes }}</p>
             @endif
+            @if ($booking->delivery_link)
+                <div class="card-actions"><a class="button button-outline" href="{{ $booking->delivery_link }}" target="_blank" rel="noopener noreferrer">Open delivery link</a></div>
+            @elseif (in_array($booking->status, ['confirmed', 'preparation'], true) && $booking->session_starts_at->isFuture())
+                <form class="panel form-grid" method="POST" action="{{ route('photographer.bookings.delivery-link', $booking) }}">@csrf<h3 class="field-wide">Deliver edited photos</h3><label class="field field-wide"><span>Secure Google Drive, Dropbox, WeTransfer, or other HTTPS link</span><input type="url" name="delivery_link" required maxlength="2048" placeholder="https://"></label><button class="button button-dark" type="submit">Send Delivery Link</button></form>
+            @endif
+            @if ($booking->payout_receipt_path)
+                <div class="card-actions"><a class="button button-outline" href="{{ route('bookings.payout-receipt', $booking) }}">View Payout Receipt</a></div>
+            @endif
+            @if ($booking->cancellation_status === 'requested')
+                <p class="booking-expiry">Cancellation request sent to Admin. {{ $booking->cancel_reason }}</p>
+            @elseif (in_array($booking->status, ['confirmed', 'preparation', 'session', 'editing'], true) && $booking->cancellation_status !== 'requested')
+                <form class="panel form-grid" method="POST" action="{{ route('photographer.bookings.cancellation-request', $booking) }}">@csrf<h3 class="field-wide">Request Cancellation</h3><p class="field-wide muted-line">Admin review is required. Approved requests refund the customer in full and add one cancellation strike.</p><label class="field field-wide"><span>Reason</span><textarea name="reason" rows="2" maxlength="2000" required></textarea></label><button class="button button-outline" type="submit">Send Cancellation Request</button></form>
+            @endif
             @if (isset($stages[$booking->status]))
                 <div class="timeline photographer-timeline">
                     @foreach ($stages as $stage => $label)
@@ -32,12 +45,12 @@
                         </div>
                     @endforeach
                 </div>
-                <div class="progress-actions">
+                @if ($booking->cancellation_status !== 'requested')<div class="progress-actions">
                     <form method="POST" action="{{ route('photographer.bookings.progress', $booking) }}">@csrf<input type="hidden" name="direction" value="previous"><button class="button button-outline" type="submit"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Previous</button></form>
                     @if ($booking->status !== 'delivered')
                         <form method="POST" action="{{ route('photographer.bookings.progress', $booking) }}">@csrf<input type="hidden" name="direction" value="next"><button class="button button-dark" type="submit">Mark next stage <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>
                     @endif
-                </div>
+                </div>@endif
             @endif
         </article>
     @empty

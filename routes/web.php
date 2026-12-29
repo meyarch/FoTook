@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminAccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MarketplaceController;
+use App\Http\Controllers\BookingOperationsController;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -90,6 +91,8 @@ Route::get('/customer/discover/ai-match', fn () => redirect()->route('customer.d
 Route::post('/customer/discover/ai-match', [MarketplaceController::class, 'matchPhotographers'])->middleware(['auth', 'verified', 'role:customer'])->name('customer.discover.match');
 Route::post('/customer/payment', [ToyyibPayController::class, 'initiate'])->middleware(['auth', 'verified', 'role:customer', 'throttle:10,1'])->name('customer.payment.submit');
 Route::post('/customer/bookings/{booking}/release', [MarketplaceController::class, 'release'])->middleware(['auth', 'verified', 'role:customer'])->name('customer.bookings.release');
+Route::post('/customer/bookings/{booking}/cancel', [BookingOperationsController::class, 'customerCancel'])->middleware(['auth', 'verified', 'role:customer'])->name('customer.bookings.cancel');
+Route::post('/customer/bookings/{booking}/refund-details', [BookingOperationsController::class, 'saveRefundDetails'])->middleware(['auth', 'verified', 'role:customer'])->name('customer.bookings.refund-details');
 Route::get('/customer/bookings/{booking}/state', [MarketplaceController::class, 'bookingState'])->middleware(['auth', 'verified', 'role:customer'])->name('customer.bookings.state');
 Route::post('/customer/bookings/{booking}/review', [MarketplaceController::class, 'review'])->middleware(['auth', 'verified', 'role:customer'])->name('customer.bookings.review');
 Route::get('/customer/bookings/{booking}/receipt', [MarketplaceController::class, 'receipt'])
@@ -102,6 +105,8 @@ Route::post('/customer/profile', [MarketplaceController::class, 'updateCustomerP
 
 Route::post('/photographer/bookings/{booking}/respond', [MarketplaceController::class, 'respondToBooking'])->middleware(['auth', 'verified', 'role:photographer'])->name('photographer.bookings.respond');
 Route::post('/photographer/bookings/{booking}/progress', [MarketplaceController::class, 'progress'])->middleware(['auth', 'verified', 'role:photographer'])->name('photographer.bookings.progress');
+Route::post('/photographer/bookings/{booking}/delivery-link', [BookingOperationsController::class, 'deliver'])->middleware(['auth', 'verified', 'role:photographer'])->name('photographer.bookings.delivery-link');
+Route::post('/photographer/bookings/{booking}/cancellation-request', [BookingOperationsController::class, 'photographerCancelRequest'])->middleware(['auth', 'verified', 'role:photographer'])->name('photographer.bookings.cancellation-request');
 Route::post('/photographer/profile', [MarketplaceController::class, 'updatePhotographerProfile'])->middleware(['auth', 'verified', 'role:photographer'])->name('photographer.profile.update');
 Route::post('/photographer/verification', [MarketplaceController::class, 'requestVerification'])->middleware(['auth', 'verified', 'role:photographer'])->name('photographer.verification.submit');
 Route::post('/photographer/packages', [MarketplaceController::class, 'createPackage'])->middleware(['auth', 'verified', 'role:photographer'])->name('photographer.packages.store');
@@ -116,6 +121,11 @@ Route::post('/admin/verifications/{verification}', [MarketplaceController::class
 Route::post('/admin/photographers/{profile}/revoke-verification', [MarketplaceController::class, 'revokeVerification'])->middleware(['auth', 'verified', 'role:admin'])->name('admin.verifications.revoke');
 Route::get('/admin/verifications/{verification}/evidence/{index}', [MarketplaceController::class, 'verificationEvidence'])->middleware(['auth', 'verified', 'role:admin'])->name('admin.verifications.evidence');
 Route::post('/admin/complaints/{complaint}', [MarketplaceController::class, 'resolveComplaint'])->middleware(['auth', 'verified', 'role:admin'])->name('admin.complaints.resolve');
+Route::post('/admin/bookings/{booking}/cancellation', [BookingOperationsController::class, 'reviewCancellation'])->middleware(['auth', 'verified', 'role:admin'])->name('admin.bookings.cancellation');
+Route::post('/admin/bookings/{booking}/refund', [BookingOperationsController::class, 'markRefunded'])->middleware(['auth', 'verified', 'role:admin'])->name('admin.bookings.refund');
+Route::post('/admin/bookings/{booking}/payout', [BookingOperationsController::class, 'markPayoutPaid'])->middleware(['auth', 'verified', 'role:admin'])->name('admin.bookings.payout');
+Route::get('/bookings/{booking}/refund-receipt', [BookingOperationsController::class, 'refundReceipt'])->middleware(['auth', 'verified'])->name('bookings.refund-receipt');
+Route::get('/bookings/{booking}/payout-receipt', [BookingOperationsController::class, 'payoutReceipt'])->middleware(['auth', 'verified'])->name('bookings.payout-receipt');
 Route::delete('/admin/accounts/{user}', [AdminAccountController::class, 'delete'])->middleware(['auth', 'verified', 'role:admin'])->name('admin.accounts.delete');
 
 Route::post('/admin/accounts/{user}/suspend', [AdminAccountController::class, 'suspend'])->middleware(['auth', 'verified', 'role:admin'])->name('admin.accounts.suspend');

@@ -115,6 +115,12 @@
                     </div>
                 </header>
                 <h1>Payment receipt</h1>
+                @if ($booking->refund_status === 'refunded' && $booking->refund_receipt_path)
+                    <div class="receipt-statuses"><span class="receipt-badge">Refunded · {{ $booking->currency }} {{ number_format((float) $booking->refund_amount, 2) }}</span><a class="button button-outline" href="{{ route('bookings.refund-receipt', $booking) }}">View Refund Receipt</a></div>
+                @endif
+                @if ($booking->delivery_link)
+                    <div class="receipt-actions"><a class="button button-dark" href="{{ $booking->delivery_link }}" target="_blank" rel="noopener noreferrer">View / Download Photos</a></div>
+                @endif
                 <div class="{{ $booking->payment_status === 'held' && $booking->status === 'pending' ? 'receipt-banner' : '' }}">
                     @if ($booking->payment_status === 'held' && $booking->status === 'pending')
                         <span class="receipt-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span>

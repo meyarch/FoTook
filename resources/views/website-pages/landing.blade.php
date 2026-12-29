@@ -220,7 +220,7 @@
                 <div class="lookbook-collage" aria-hidden="true">
                     @foreach ([1, 2, 0, 3, 4] as $frame)
                         <div class="lookbook-photo">
-                            <img src="{{ $heroImages[$frame] }}" alt="" @if ($frame === 0) fetchpriority="high" @else loading="eager" @endif>
+                            <img src="{{ $heroImages[$frame] }}" alt="" @if ($frame === 0) fetchpriority="high" @else loading="eager" @endif decoding="async">
                         </div>
                     @endforeach
                 </div>
@@ -259,7 +259,7 @@
             </div>
         </section>
         <section class="editorial-reviews" aria-labelledby="reviews-title" data-reviews>
-            <img class="editorial-review-image" src="{{ $fallbackImages[1] }}" alt="" loading="lazy">
+            <img class="editorial-review-image" src="{{ $fallbackImages[1] }}" alt="" loading="lazy" decoding="async">
             <div class="editorial-review-shade"></div>
             <div class="editorial-review-content" data-reveal>
                 <span class="editorial-kicker">The FoTook community</span>
@@ -283,13 +283,13 @@
                 @if ($landingItems->isNotEmpty())
                     @foreach ($landingItems->take(12) as $item)
                         <a class="editorial-tile" data-reveal href="{{ route('customer.photographer', ['photographer_id' => $item->photographer_id]) }}" aria-label="Explore {{ $item->category ?: 'photography' }} portfolio">
-                            <img src="{{ $item->image_url }}" alt="{{ $item->category ?: 'Portfolio photograph' }}" loading="lazy">
+                            <img src="{{ $item->image_url }}" alt="{{ $item->category ?: 'Portfolio photograph' }}" loading="lazy" decoding="async">
                         </a>
                     @endforeach
                 @else
                     @foreach ($fallbackImages as $image)
                         <a class="editorial-tile" data-reveal href="{{ route('customer.discover') }}" aria-label="Discover photographers">
-                            <img src="{{ $image }}" alt="" loading="lazy">
+                            <img src="{{ $image }}" alt="" loading="lazy" decoding="async">
                         </a>
                     @endforeach
                 @endif

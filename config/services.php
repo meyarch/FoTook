@@ -49,6 +49,7 @@ return [
         'service_role_key' => env('SUPABASE_SERVICE_ROLE_KEY'),
         'storage_bucket' => env('SUPABASE_STORAGE_BUCKET', 'portfolios'),
         'private_bucket' => env('SUPABASE_PRIVATE_BUCKET', 'fotook-private'),
+        'receipts_bucket' => env('SUPABASE_RECEIPTS_BUCKET', 'receipts'),
     ],
 
     'google' => [

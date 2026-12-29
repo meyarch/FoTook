@@ -18,7 +18,7 @@
                 @forelse($users as $user)
                     <tr>
                         <td class="account-user-cell"><strong>{{ $user->name }}</strong><span>{{ $user->email }}</span></td>
-                        <td><span class="account-role">{{ ucfirst($user->role) }}</span></td>
+                        <td><span class="account-role">{{ ucfirst($user->role) }}</span>@if($user->role === 'photographer' && ($user->photographerProfile?->cancellation_strikes ?? 0) >= 1)<span class="account-strike-badge">{{ $user->photographerProfile->cancellation_strikes }} cancellation strike(s)</span>@if($user->photographerProfile->cancellation_strikes >= 3)<span class="account-risk-badge">High Risk (3+ strikes)</span>@endif @endif</td>
                         <td><span class="account-status account-status-{{ $user->status }}">{{ ucfirst($user->status) }}</span>@if($user->suspended_until)<small class="account-status-until">Until {{ $user->suspended_until->format('M j, Y · g:i A') }}</small>@endif</td>
                         <td>
                             @if($user->is(auth()->user()))
@@ -62,7 +62,7 @@
                 <div class="account-info-layout">
                     <div class="account-info-avatar">
                         @if($user->avatar_url)
-                            <img src="{{ $user->avatar_url }}" alt="{{ $user->name }} profile photo">
+                            <img src="{{ $user->avatar_url }}" alt="{{ $user->name }} profile photo" loading="lazy" decoding="async">
                         @else
                             <span>{{ strtoupper(substr($user->name, 0, 1)) }}</span>
                         @endif

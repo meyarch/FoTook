@@ -65,7 +65,11 @@ class MarketplaceController extends Controller
             'admin-dashboard' => [...$pageData, ...$this->adminDashboardData(), 'recentExpiredBookings' => Booking::query()->with(['customer', 'photographer'])->where('status', 'rejected_expired')->latest('updated_at')->take(5)->get()],
             'admin-accounts' => [...$pageData, ...$this->accountListing($request)],
             'admin-verify' => [...$pageData, ...$this->verificationListing($request)],
-            'admin-bookings' => [...$pageData, ...$this->adminBookingRecords($request)],
+            'admin-bookings' => [...$pageData, ...$this->adminBookingRecords($request),
+                'pendingCancellations' => Booking::query()->with(['customer', 'photographer'])->where('cancellation_status', 'requested')->latest('cancelled_at')->get(),
+                'pendingRefunds' => Booking::query()->with(['customer', 'photographer'])->where('refund_status', 'pending_refund')->latest('cancelled_at')->get(),
+                'pendingPayouts' => Booking::query()->with(['customer', 'photographer'])->where('refund_status', 'refunded')
+                    ->where('photographer_comp_amount', '>', 0)->whereNull('payout_receipt_path')->latest('refunded_at')->get()],
             'admin-complaints' => [...$pageData, ...$this->complaintListing($request)],
             default => $pageData,
         };
@@ -352,10 +356,17 @@ class MarketplaceController extends Controller
 
             $booking->update([
                 'status' => 'rejected',
-                'payment_status' => 'refunded',
+                'cancelled_by' => 'photographer',
+                'cancel_reason' => 'The photographer declined this booking request.',
+                'cancelled_at' => now(),
+                'cancellation_status' => 'approved',
+                'refund_status' => 'pending_refund',
+                'refund_amount' => round((float) $booking->subtotal + (float) $booking->platform_fee, 2),
+                'cancellation_fee' => 0,
+                'photographer_comp_amount' => 0,
+                'platform_fee_amount' => 0,
                 'rejection_reason' => 'The photographer declined this booking request.',
             ]);
-            $booking->payments()->where('status', 'held')->update(['status' => 'refunded']);
 
             return true;
         });
@@ -366,9 +377,14 @@ class MarketplaceController extends Controller
 
         $this->notifyUser($booking->customer, new PortalNotification(
             $data['decision'] === 'accept' ? 'Booking accepted' : 'Booking declined',
-            "{$booking->reference} was ".($data['decision'] === 'accept' ? 'accepted' : 'declined').'.',
+            $data['decision'] === 'accept'
+                ? "{$booking->reference} was accepted."
+                : "{$booking->reference} was declined. Add bank details in My Bookings so Admin can process the full refund.",
             '/customer/bookings', '✓'
         ));
+        if ($data['decision'] === 'reject') {
+            $this->notifyAdmins('Refund needs processing', "{$booking->reference} was declined and needs a full manual refund.", '/admin/bookings', '$');
+        }
         foreach ($autoRejectedBookings as $conflictingRequest) {
             $this->notifyUser($conflictingRequest->customer, new PortalNotification(
                 'Booking time was taken',
@@ -379,7 +395,7 @@ class MarketplaceController extends Controller
 
         return back()->with('status', $data['decision'] === 'accept'
             ? 'Booking accepted. It is now in My Bookings.'
-            : 'Booking rejected and payment refunded.');
+            : 'Booking rejected. The full refund is waiting for Admin processing.');
     }
 
     public function bookingState(Request $request, Booking $booking): JsonResponse
@@ -418,7 +434,7 @@ class MarketplaceController extends Controller
         $stages = ['confirmed', 'preparation', 'session', 'editing', 'delivered'];
         $index = array_search($booking->status, $stages, true);
 
-        if ($index === false || $booking->payment_status !== 'held') {
+        if ($index === false || $booking->payment_status !== 'held' || $booking->cancellation_status === 'requested') {
             return back()->withErrors(['booking' => 'This booking cannot be progressed.']);
         }
 
@@ -581,7 +597,7 @@ class MarketplaceController extends Controller
         $profileImages = [];
         $failedInput = 'avatar';
         try {
-            foreach (['avatar' => ['avatar_url', 512], 'banner' => ['banner_url', 1920]] as $input => [$column, $maxDimension]) {
+            foreach (['avatar' => ['avatar_url', 512], 'banner' => ['banner_url', 1600]] as $input => [$column, $maxDimension]) {
                 if ($request->hasFile($input)) {
                     $failedInput = $input;
                     $profileImages[$column] = $storage->upload(
@@ -847,27 +863,32 @@ class MarketplaceController extends Controller
         SupabaseStorageService $storage,
     ): RedirectResponse
     {
-        $data = $request->validate(['title' => ['nullable', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:2000'], 'images' => ['required', 'array', 'min:1', 'max:20'], 'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480']]);
-        foreach ($request->file('images') as $image) {
-            $path = $image->getRealPath();
-            $analysis = [...$colors->analyze($path), ...$subjects->analyze($path)];
-            $imageUrl = $storage->upload('portfolio/'.Str::uuid().'.webp', $optimizer->optimize($path), 'image/webp');
-            try {
-                DB::transaction(function () use ($request, $data, $image, $imageUrl, $analysis): void {
-                    $item = $request->user()->portfolioItems()->create([
-                        'title' => ($data['title'] ?? null) ?: pathinfo($image->getClientOriginalName(), PATHINFO_FILENAME),
-                        'description' => $data['description'] ?? null,
-                        'image_url' => $imageUrl,
-                    ]);
-                    $item->storeAnalysis($analysis);
-                });
-            } catch (\Throwable $exception) {
-                $storage->delete($imageUrl);
-                throw $exception;
-            }
+        $data = $request->validate([
+            'title' => ['nullable', 'string', 'max:255'],
+            'category' => ['nullable', Rule::in(SubjectClassifierService::SUBJECTS)],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480'],
+        ]);
+        $image = $request->file('image');
+        $path = $image->getRealPath();
+        $analysis = [...$colors->analyze($path), ...$subjects->analyze($path)];
+        $imageUrl = $storage->upload('portfolio/'.Str::uuid().'.webp', $optimizer->optimize($path, 1600), 'image/webp');
+        try {
+            DB::transaction(function () use ($request, $data, $image, $imageUrl, $analysis): void {
+                $item = $request->user()->portfolioItems()->create([
+                    'title' => ($data['title'] ?? null) ?: pathinfo($image->getClientOriginalName(), PATHINFO_FILENAME),
+                    'description' => $data['description'] ?? null,
+                    'category' => $data['category'] ?? null,
+                    'image_url' => $imageUrl,
+                ]);
+                $item->storeAnalysis($analysis);
+            });
+        } catch (\Throwable $exception) {
+            $storage->delete($imageUrl);
+            throw $exception;
         }
 
-        return back()->with('status', count($data['images']).' portfolio photo(s) added and analyzed.');
+        return back()->with('status', 'Portfolio photo added and analyzed.');
     }
 
     public function updatePortfolioSubject(Request $request, PortfolioItem $portfolioItem): RedirectResponse
@@ -1314,7 +1335,7 @@ class MarketplaceController extends Controller
             ->with(['customer', 'photographer.photographerProfile', 'package', 'payments', 'review']);
         if (! $customer) {
             $query->funded()->whereNot(fn (Builder $booking) => $booking->where('status', 'cancelled')->where('payment_status', 'disputed'));
-            $query->whereIn('status', ['confirmed', 'preparation', 'session', 'editing', 'delivered', 'disputed', 'completed', 'refunded']);
+            $query->whereIn('status', ['confirmed', 'preparation', 'session', 'editing', 'delivered', 'disputed', 'completed', 'refunded', 'cancelled']);
         }
         $status = $listing['filters']['status'];
         if ($status === 'pending') {

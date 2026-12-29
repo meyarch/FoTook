@@ -6,7 +6,7 @@
 @endphp
 <div class="profile-image-control profile-image-control--{{ $kind }}" data-profile-image-control>
     <button class="profile-image-trigger" type="button" data-profile-image-menu-toggle data-profile-image-trigger aria-label="Manage {{ $label }}" aria-haspopup="true" aria-expanded="false">
-        <img id="{{ $previewId }}" class="profile-image-preview" data-profile-image-preview src="{{ $src ?? '' }}" alt="{{ ucfirst($label) }} preview" @if (empty($src)) hidden @endif>
+        <img id="{{ $previewId }}" class="profile-image-preview" data-profile-image-preview src="{{ $src ?? '' }}" alt="{{ ucfirst($label) }} preview" @if (empty($src)) hidden @endif loading="lazy" decoding="async">
         @if ($kind === 'avatar')
             <span class="profile-image-initial" data-profile-image-initial @if (!empty($src)) hidden @endif>{{ strtoupper(substr($initial ?? 'F', 0, 1)) }}</span>
         @endif

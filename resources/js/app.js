@@ -362,8 +362,15 @@ document.querySelectorAll('[data-ai-match]').forEach((form) => {
 document.querySelectorAll('[data-photo-drop]').forEach((zone) => {
     const input = zone.querySelector('[data-photo-files]');
     const label = zone.querySelector('[data-photo-drop-label]');
+    const preview = zone.querySelector('[data-photo-preview]');
+    let previewUrl = null;
     const updateLabel = () => {
-        label.textContent = input.files.length ? `${input.files.length} photo(s) selected` : 'Drop photos here or choose files (up to 20, 20 MB each)';
+        const file = input.files[0];
+        label.textContent = file ? file.name : 'Choose one photo (up to 20 MB)';
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = file ? URL.createObjectURL(file) : null;
+        preview.src = previewUrl || '';
+        preview.hidden = !previewUrl;
     };
     input.addEventListener('change', updateLabel);
     zone.addEventListener('dragover', (event) => {
@@ -375,7 +382,9 @@ document.querySelectorAll('[data-photo-drop]').forEach((zone) => {
         event.preventDefault();
         zone.classList.remove('is-dragging');
         if (event.dataTransfer?.files.length) {
-            input.files = event.dataTransfer.files;
+            const transfer = new DataTransfer();
+            transfer.items.add(event.dataTransfer.files[0]);
+            input.files = transfer.files;
             updateLabel();
         }
     });

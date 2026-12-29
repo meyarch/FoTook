@@ -1,3 +1,36 @@
+<section class="panel admin-refund-panel">
+    <div class="panel-heading"><div><span class="eyebrow">Manual bank transfers</span><h2>Pending Refunds &amp; Cancellations</h2></div></div>
+    @forelse ($pendingCancellations as $cancellation)
+        <article class="booking-detail-list">
+            <div><dt>Cancellation request</dt><dd>{{ $cancellation->reference }} · {{ ucfirst($cancellation->cancelled_by) }} · {{ $cancellation->customer->name }} / {{ $cancellation->photographer->name }}</dd></div>
+            <div><dt>Reason</dt><dd>{{ $cancellation->cancel_reason }}</dd></div>
+            <div class="card-actions"><form method="POST" action="{{ route('admin.bookings.cancellation', $cancellation) }}">@csrf<input type="hidden" name="decision" value="approve"><button class="button button-dark" type="submit">Approve cancellation</button></form><form method="POST" action="{{ route('admin.bookings.cancellation', $cancellation) }}">@csrf<input type="hidden" name="decision" value="reject"><button class="button button-outline" type="submit">Reject request</button></form></div>
+        </article>
+    @empty
+        <p class="muted-line">No cancellation requests need review.</p>
+    @endforelse
+    @forelse ($pendingRefunds as $refund)
+        <article class="booking-detail-list">
+            <div><dt>Refund</dt><dd>{{ $refund->reference }} · {{ $refund->customer->name }} · {{ $refund->currency }} {{ number_format((float) $refund->refund_amount, 2) }}</dd></div>
+            <div><dt>Bank details</dt><dd>{{ $refund->refund_bank_name ?: 'Missing' }} · {{ $refund->refund_account_number ?: 'Missing' }} · {{ $refund->refund_account_name ?: 'Missing' }} @if($refund->refund_phone) · {{ $refund->refund_phone }}@endif</dd></div>
+            <div><dt>20% split</dt><dd>Photographer {{ $refund->currency }} {{ number_format((float) $refund->photographer_comp_amount, 2) }} · FoTook {{ $refund->currency }} {{ number_format((float) $refund->platform_fee_amount, 2) }}</dd></div>
+            @if (filled($refund->refund_bank_name) && filled($refund->refund_account_number) && filled($refund->refund_account_name))
+                <form class="form-grid" method="POST" enctype="multipart/form-data" action="{{ route('admin.bookings.refund', $refund) }}">@csrf<label class="field"><span>Transfer receipt (image or PDF)</span><input type="file" name="receipt" accept="image/jpeg,image/png,application/pdf" required></label><button class="button button-dark" type="submit">Mark as Refunded</button></form>
+            @else
+                <p class="booking-expiry">Waiting for customer bank details before transfer.</p>
+            @endif
+        </article>
+    @empty
+        <p class="muted-line">No refunds are waiting for transfer.</p>
+    @endforelse
+    @foreach ($pendingPayouts as $payout)
+        <article class="booking-detail-list">
+            <div><dt>Photographer compensation</dt><dd>{{ $payout->reference }} · {{ $payout->photographer->name }} · {{ $payout->currency }} {{ number_format((float) $payout->photographer_comp_amount, 2) }}</dd></div>
+            <form class="form-grid" method="POST" enctype="multipart/form-data" action="{{ route('admin.bookings.payout', $payout) }}">@csrf<label class="field"><span>Payout receipt (image or PDF)</span><input type="file" name="receipt" accept="image/jpeg,image/png,application/pdf" required></label><button class="button button-outline" type="submit">Mark Compensation/Payout Paid</button></form>
+        </article>
+    @endforeach
+</section>
+
 <section class="panel">
     @include('website-pages.partials.listing-toolbar', ['listingRoute' => 'admin.bookings'])
     <p class="admin-booking-count">Showing {{ $bookings->count() }} of {{ $bookingTotal }} bookings</p>

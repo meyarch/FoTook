@@ -125,8 +125,15 @@ class Booking extends Model
             'accepted_at' => 'immutable_datetime',
             'completed_at' => 'immutable_datetime',
             'expires_at' => 'immutable_datetime',
+            'cancelled_at' => 'immutable_datetime',
+            'refunded_at' => 'immutable_datetime',
+            'payout_paid_at' => 'immutable_datetime',
             'subtotal' => 'decimal:2',
             'platform_fee' => 'decimal:2',
+            'refund_amount' => 'decimal:2',
+            'cancellation_fee' => 'decimal:2',
+            'photographer_comp_amount' => 'decimal:2',
+            'platform_fee_amount' => 'decimal:2',
         ];
     }
 

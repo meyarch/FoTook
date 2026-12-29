@@ -15,13 +15,15 @@
         @endif
     <form id="portfolio-upload" class="form-grid" method="POST" enctype="multipart/form-data" action="{{ route('photographer.portfolio.store') }}">
         @csrf
-        <label class="field"><span>Optional title for all photos</span><input name="title" value="{{ old('title') }}"></label>
+        <label class="field"><span>Optional title</span><input name="title" value="{{ old('title') }}"></label>
+        <label class="field"><span>Optional category</span><select name="category"><option value="">Use detected subject</option>@foreach(\App\Services\SubjectClassifierService::SUBJECTS as $subject)<option value="{{ $subject }}" @selected(old('category') === $subject)>{{ $subject }}</option>@endforeach</select></label>
         <label class="field field-wide"><span>Description</span><textarea name="description">{{ old('description') }}</textarea></label>
         <label data-photo-drop class="field field-wide portfolio-drop-zone">
-            <span data-photo-drop-label>Drop up to 20 photos (20 MB total per upload)</span>
-            <input data-photo-files type="file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple required>
+            <span data-photo-drop-label>Choose one photo (up to 20 MB)</span>
+            <input data-photo-files type="file" name="image" accept="image/jpeg,image/png,image/webp" required>
+            <img data-photo-preview alt="Selected portfolio photo preview" hidden loading="lazy" decoding="async">
         </label>
-        <button class="button button-dark" type="submit">Upload photos</button>
+        <button class="button button-dark" type="submit">Add photo</button>
     </form>
 </div>
 </dialog>
@@ -29,7 +31,7 @@
     <div class="portfolio-manage-grid">
         @foreach($portfolioItems as $item)
             <article class="portfolio-manage-card">
-                <img src="{{ $item->image_url }}" alt="{{ $item->title }}" loading="lazy">
+                <img src="{{ $item->image_url }}" alt="{{ $item->title }}" loading="lazy" decoding="async">
                 <div>
                     <strong>{{ $item->title }}</strong>
                     <span class="ai-tag">{{ $item->subject_label ?: 'Subject unavailable' }}</span>
