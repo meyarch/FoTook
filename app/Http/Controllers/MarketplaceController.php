@@ -1017,17 +1017,10 @@ class MarketplaceController extends Controller
         ]);
 
         if ($latitude !== null && $longitude !== null) {
-            $location = mb_strtolower(trim($request->string('location')->toString()));
-            $photographers = $photographers->filter(function (array $result) use ($location): bool {
+            $photographers = $photographers->filter(function (array $result): bool {
                 $profile = $result['user']->photographerProfile;
-                if ($result['distance'] !== null) {
-                    return $result['distance'] <= $profile->coverage_radius_km;
-                }
-
-                $legacyLocation = mb_strtolower(trim($profile->location ?? ''));
-
-                return $location !== '' && $legacyLocation !== ''
-                    && (str_contains($location, $legacyLocation) || str_contains($legacyLocation, $location));
+                return $result['distance'] !== null
+                    && $result['distance'] <= (float) ($profile->coverage_radius_km ?? 30);
             })->sort(fn (array $first, array $second): int => ($first['distance'] ?? INF) <=> ($second['distance'] ?? INF));
         }
 
@@ -1071,26 +1064,7 @@ class MarketplaceController extends Controller
         }
         $location = trim($request->string('location')->toString());
         if ($location !== '' && ! $request->filled('lat')) {
-            $state = $location;
-            $locationTerms = [
-                'Johor' => ['johor', 'johor bahru', 'batu pahat', 'muar', 'kluang'],
-                'Kedah' => ['kedah', 'alor setar', 'sungai petani', 'langkawi', 'kulim'],
-                'Kelantan' => ['kelantan', 'kota bharu'],
-                'Melaka' => ['melaka', 'malacca'],
-                'Negeri Sembilan' => ['negeri sembilan', 'seremban', 'port dickson'],
-                'Pahang' => ['pahang', 'kuantan', 'cameron highlands', 'bentong'],
-                'Penang' => ['penang', 'pulau pinang', 'george town', 'georgetown', 'butterworth'],
-                'Perak' => ['perak', 'ipoh', 'taiping', 'teluk intan'],
-                'Perlis' => ['perlis', 'kangar'],
-                'Sabah' => ['sabah', 'kota kinabalu', 'sandakan', 'tawau'],
-                'Sarawak' => ['sarawak', 'kuching', 'miri', 'sibu'],
-                'Selangor' => ['selangor', 'shah alam', 'petaling jaya', 'subang jaya', 'klang', 'kajang', 'cyberjaya'],
-                'Terengganu' => ['terengganu', 'kuala terengganu', 'dungun'],
-                'Kuala Lumpur' => ['kuala lumpur', 'wilayah persekutuan kuala lumpur'],
-                'Putrajaya' => ['putrajaya'],
-                'Labuan' => ['labuan'],
-            ];
-            $terms = $locationTerms[$state] ?? (mb_strtolower($state) === 'kl' ? ['kuala lumpur', 'kl'] : [mb_strtolower($state)]);
+            $terms = $this->locationSearchTerms($location);
 
             $query->whereHas('photographerProfile', function (Builder $profile) use ($terms): void {
                 $profile->where(function (Builder $locations) use ($terms): void {
@@ -1118,15 +1092,63 @@ class MarketplaceController extends Controller
         }
         if ($request->filled('available_on')) {
             $date = Carbon::parse($request->input('available_on'));
-            $query->whereHas('availabilitySlots', fn (Builder $slot) => $slot->where('status', 'available')
-                ->where('starts_at', '<', $date->copy()->endOfDay())
-                ->where('ends_at', '>', $date->copy()->startOfDay()));
+            $dayStart = $date->copy()->startOfDay();
+            $dayEnd = $dayStart->copy()->addDay();
+            $query->whereDoesntHave('availabilitySlots', fn (Builder $slot) => $slot->where('status', 'unavailable')
+                ->where('starts_at', '<', $dayEnd)->where('ends_at', '>', $dayStart))
+                ->whereDoesntHave('photographerBookings', fn (Builder $booking) => $booking->blockingAvailability()
+                    ->where('session_starts_at', '<', $dayEnd)->where('session_ends_at', '>', $dayStart));
         }
         if ($request->filled('min_rating')) {
             $query->whereRaw('(SELECT AVG(rating) FROM reviews WHERE reviews.photographer_id = users.id) >= ?', [$request->float('min_rating')]);
         }
 
         return $query;
+    }
+
+    /** @return array<int, string> */
+    private function locationSearchTerms(string $location): array
+    {
+        $normalized = mb_strtolower(trim($location));
+        $aliases = [
+            'johor' => ['johor', 'johor bahru', 'batu pahat', 'muar', 'kluang'],
+            'kedah' => ['kedah', 'alor setar', 'sungai petani', 'langkawi', 'kulim'],
+            'kelantan' => ['kelantan', 'kota bharu'],
+            'melaka' => ['melaka', 'malacca'],
+            'negeri sembilan' => ['negeri sembilan', 'seremban', 'port dickson'],
+            'pahang' => ['pahang', 'kuantan', 'cameron highlands', 'bentong'],
+            'penang' => ['penang', 'pulau pinang', 'george town', 'georgetown', 'butterworth'],
+            'perak' => ['perak', 'ipoh', 'taiping', 'teluk intan'],
+            'perlis' => ['perlis', 'kangar'],
+            'sabah' => ['sabah', 'kota kinabalu', 'sandakan', 'tawau'],
+            'sarawak' => ['sarawak', 'kuching', 'miri', 'sibu'],
+            'selangor' => ['selangor', 'shah alam', 'petaling jaya', 'subang jaya', 'klang', 'kajang', 'cyberjaya'],
+            'terengganu' => ['terengganu', 'kuala terengganu', 'dungun'],
+            'kuala lumpur' => ['kuala lumpur', 'wilayah persekutuan kuala lumpur', 'federal territory of kuala lumpur'],
+            'putrajaya' => ['putrajaya'],
+            'labuan' => ['labuan'],
+        ];
+        $matched = [];
+        foreach ($aliases as $terms) {
+            foreach ($terms as $term) {
+                if (str_contains($normalized, $term)) {
+                    $matched[] = $term;
+                }
+            }
+        }
+        if (preg_match('/\bkl\b/u', $normalized) === 1) {
+            $matched[] = 'kuala lumpur';
+        }
+        if ($matched !== []) {
+            return array_values(array_unique($matched));
+        }
+
+        $segments = array_values(array_filter(array_map(
+            static fn (string $segment): string => trim(preg_replace('/\b\d{5}\b/u', '', $segment) ?? ''),
+            explode(',', $normalized),
+        ), static fn (string $segment): bool => $segment !== '' && $segment !== 'malaysia'));
+
+        return array_slice($segments, -2);
     }
 
     private function discoveryCard(User $photographer): array

@@ -563,13 +563,14 @@ dialog{margin:auto}dialog[open]{position:fixed;inset:0}dialog::backdrop{backgrou
     font-size: 11px;
 }
 .discovery-filters-popover {
-    position: absolute;
-    z-index: 31;
-    top: calc(100% + 8px);
-    right: 0;
-    width: min(420px, calc(100vw - 24px));
-    max-height: min(75vh, 600px);
-    overflow: auto;
+    position: fixed;
+    z-index: 1000;
+    top: 50%;
+    left: 50%;
+    width: min(560px, calc(100vw - 48px));
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    transform: translate(-50%, -50%);
     padding: 20px;
     border: 1px solid #e5e1d8;
     border-radius: 14px;
@@ -597,12 +598,12 @@ dialog{margin:auto}dialog[open]{position:fixed;inset:0}dialog::backdrop{backgrou
     padding-top: 16px;
     border-top: 1px solid #e5e1d8;
 }
-@keyframes discovery-filters-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes discovery-filters-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-4px); } }
+@keyframes discovery-filters-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes discovery-filters-out { from { opacity: 1; } to { opacity: 0; } }
 @media(max-width:768px) {
     .role-customer .discovery-toolbar { display: contents; }
     .role-customer .discovery-toolbar > .search-box { flex: 1 0 100%; }
-    .discovery-filters-popover { position: fixed; top: 12vh; left: 12px; right: 12px; width: auto; max-height: 72vh; }
+    .discovery-filters-popover { top: 12px; right: 12px; left: 12px; width: auto; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); transform: none; }
     .discovery-filters-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media(prefers-reduced-motion:reduce) {
