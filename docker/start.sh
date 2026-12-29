@@ -15,5 +15,6 @@ fi
 if ! php artisan optimize; then
     echo "Laravel optimization failed; continuing startup without cached optimizations." >&2
 fi
+php artisan migrate --force
 php-fpm -D
 exec nginx -g 'daemon off;'
