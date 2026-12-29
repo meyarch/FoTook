@@ -3,6 +3,74 @@ import './landing.js';
 import './dashboard-charts.js';
 import './location-picker.js';
 
+const pageProgress = document.createElement('div');
+pageProgress.className = 'page-progress';
+pageProgress.setAttribute('aria-hidden', 'true');
+document.body.append(pageProgress);
+
+let progressResetTimer;
+const startPageProgress = () => {
+    window.clearTimeout(progressResetTimer);
+    pageProgress.classList.add('is-active');
+    pageProgress.style.width = '72%';
+    window.setTimeout(() => {
+        if (pageProgress.classList.contains('is-active')) pageProgress.style.width = '88%';
+    }, 350);
+    progressResetTimer = window.setTimeout(resetPageProgress, 12000);
+};
+const resetPageProgress = () => {
+    window.clearTimeout(progressResetTimer);
+    pageProgress.classList.remove('is-active');
+    pageProgress.style.width = '0';
+};
+
+document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest?.('a[href]');
+    if (!link || link.hasAttribute('download') || link.target.toLowerCase() === '_blank' || link.getAttribute('href').startsWith('#')) return;
+
+    const url = new URL(link.href, window.location.href);
+    if (url.origin !== window.location.origin || !['http:', 'https:'].includes(url.protocol)) return;
+    if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
+    startPageProgress();
+});
+
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || event.defaultPrevented || form.hasAttribute('data-no-loading')
+        || form.target.toLowerCase() === '_blank' || form.method.toLowerCase() === 'dialog') return;
+    if (form.dataset.loadingSubmitted === 'true') {
+        event.preventDefault();
+        return;
+    }
+
+    form.dataset.loadingSubmitted = 'true';
+    const submitter = event.submitter instanceof HTMLElement
+        ? event.submitter
+        : form.querySelector('button[type="submit"], button:not([type]), input[type="submit"]');
+    submitter?.setAttribute('aria-busy', 'true');
+    submitter?.classList.add('is-submitting');
+    startPageProgress();
+});
+
+window.addEventListener('pageshow', () => {
+    resetPageProgress();
+    document.querySelectorAll('form[data-loading-submitted="true"]').forEach((form) => {
+        delete form.dataset.loadingSubmitted;
+        form.querySelectorAll('[aria-busy="true"].is-submitting').forEach((submitter) => {
+            submitter.removeAttribute('aria-busy');
+            submitter.classList.remove('is-submitting');
+        });
+    });
+});
+
+document.querySelectorAll('img[loading="lazy"]').forEach((image) => {
+    if (image.complete) return;
+    image.classList.add('is-image-loading');
+    image.addEventListener('load', () => image.classList.remove('is-image-loading'), { once: true });
+    image.addEventListener('error', () => image.classList.remove('is-image-loading'), { once: true });
+});
+
 const registrationRole = document.querySelector('[data-registration-role]');
 const googleAuthLink = document.querySelector('[data-google-auth-link]');
 const updateGoogleAuthRole = () => {
