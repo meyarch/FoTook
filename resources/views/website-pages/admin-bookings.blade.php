@@ -76,13 +76,20 @@
             <div><dt>Total</dt><dd>{{ $booking->currency }} {{ number_format((float)$booking->subtotal + (float)$booking->platform_fee, 2) }}</dd></div>
             <div><dt>Payment</dt><dd>{{ $booking->paymentLabel() }}</dd></div>
             <div><dt>Booking status</dt><dd>{{ $booking->status === 'rejected_expired' ? 'Rejected (Expired)' : ucfirst($booking->status) }}</dd></div>
+            <div><dt>Booking timeline</dt><dd>Created {{ $booking->created_at?->format('M j, Y · g:i A') ?: '—' }} · Accepted {{ $booking->accepted_at?->format('M j, Y · g:i A') ?: '—' }} · Completed {{ $booking->completed_at?->format('M j, Y · g:i A') ?: '—' }}</dd></div>
             @if($booking->expires_at)<div><dt>Request expires</dt><dd>{{ $booking->expires_at->format('M j, Y · g:i A') }}</dd></div>@endif
+            <div><dt>Delivery link</dt><dd>@if($booking->delivery_link)<a class="text-link" href="{{ $booking->delivery_link }}" target="_blank" rel="noopener noreferrer">Open delivered photos</a>@else Not provided @endif</dd></div>
+            <div><dt>Cancellation / refund</dt><dd>{{ $booking->cancelled_by ? ucfirst($booking->cancelled_by).' · '.ucfirst($booking->cancellation_status ?: 'cancelled').' · '.($booking->cancel_reason ?: 'No reason') : 'None' }} · {{ $booking->refund_status ?: 'No refund' }} · Refund {{ $booking->currency }} {{ number_format((float) $booking->refund_amount, 2) }} · Fee {{ number_format((float) $booking->cancellation_fee, 2) }}</dd></div>
+            <div><dt>Refund bank</dt><dd>{{ $booking->refund_bank_name ?: 'Not provided' }} · {{ $booking->refund_account_number ?: 'Not provided' }} · {{ $booking->refund_account_name ?: 'Not provided' }} @if($booking->refund_phone)· {{ $booking->refund_phone }}@endif</dd></div>
+            <div><dt>Photographer payout</dt><dd>{{ $booking->currency }} {{ number_format((float) $booking->photographer_comp_amount, 2) }} · FoTook {{ number_format((float) $booking->platform_fee_amount, 2) }} · {{ $booking->payout_paid_at?->format('M j, Y · g:i A') ?: 'Not marked paid' }}</dd></div>
+            <div><dt>Photographer bank</dt><dd>{{ $booking->photographer->photographerProfile?->bank_name ?: 'Not provided' }} · {{ $booking->photographer->photographerProfile?->bank_account_number ?: 'Not provided' }} · {{ $booking->photographer->photographerProfile?->bank_account_name ?: 'Not provided' }}</dd></div>
+            <div><dt>Payment attempts</dt><dd>@forelse($booking->payments as $payment){{ $payment->provider }} · {{ $payment->provider_reference ?: 'No provider reference' }} · {{ $payment->currency }} {{ number_format((float) $payment->amount, 2) }} · {{ ucfirst($payment->status) }} · paid {{ $payment->paid_at?->format('M j, Y · g:i A') ?: '—' }}@if(!$loop->last)<br>@endif @empty No payment attempts @endforelse</dd></div>
+            <div><dt>Complaints</dt><dd>@forelse($booking->complaints as $complaint){{ $complaint->reference }} · {{ ucfirst(str_replace('_', ' ', $complaint->status)) }} · {{ $complaint->reason }}@if(!$loop->last)<br>@endif @empty None @endforelse</dd></div>
         </dl>
-        @if ($booking->refund_receipt_path || $booking->payout_receipt_path)
-            <div class="card-actions">
-                @if ($booking->refund_receipt_path)<a class="button button-outline" href="{{ route('bookings.refund-receipt', $booking) }}">View Refund Receipt</a>@endif
-                @if ($booking->payout_receipt_path)<a class="button button-outline" href="{{ route('bookings.payout-receipt', $booking) }}">View Payout Receipt</a>@endif
-            </div>
-        @endif
+        <div class="card-actions">
+            @if ($booking->isFunded())<a class="button button-outline" href="{{ route('customer.bookings.receipt', $booking) }}">View Receipt</a>@endif
+            @if ($booking->refund_receipt_path)<a class="button button-outline" href="{{ route('bookings.refund-receipt', $booking) }}">View Refund Receipt</a>@endif
+            @if ($booking->payout_receipt_path)<a class="button button-outline" href="{{ route('bookings.payout-receipt', $booking) }}">View Payout Receipt</a>@endif
+        </div>
     </dialog>
 @endforeach

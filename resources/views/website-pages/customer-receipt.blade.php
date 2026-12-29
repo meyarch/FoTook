@@ -159,7 +159,7 @@
         </section>
         <div class="receipt-actions">
             <button class="button button-dark" type="button" onclick="window.print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 17H4V9h16v8h-2M6 14h12v7H6z"/><path d="M17 12h1"/></svg>Print Receipt</button>
-            <a class="button button-outline" href="{{ route('customer.bookings') }}">Go to My Bookings</a>
+            <a class="button button-outline" href="{{ $role === 'Administrator' ? route('admin.bookings') : route('customer.bookings') }}">{{ $role === 'Administrator' ? 'Back to Booking Records' : 'Go to My Bookings' }}</a>
         </div>
     </main>
 </body>

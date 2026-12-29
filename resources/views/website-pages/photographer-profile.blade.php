@@ -51,6 +51,11 @@
                 <span>Biography</span>
                 <textarea name="bio" rows="4" required>{{ old('bio', $profile->bio) }}</textarea>
             </label>
+            <div class="field-wide"><span class="eyebrow">Payout Bank Details</span></div>
+            <label class="field"><span>Bank Name</span><input name="bank_name" maxlength="255" value="{{ old('bank_name', $profile->bank_name) }}"></label>
+            <label class="field"><span>Account Number</span><input name="bank_account_number" maxlength="100" value="{{ old('bank_account_number', $profile->bank_account_number) }}"></label>
+            <label class="field"><span>Account Holder Name</span><input name="bank_account_name" maxlength="255" value="{{ old('bank_account_name', $profile->bank_account_name) }}"></label>
+            <label class="field"><span>DuitNow / Phone (optional)</span><input name="bank_phone" maxlength="32" value="{{ old('bank_phone', $profile->bank_phone) }}"></label>
             <div class="field-wide form-footer" style="display: flex; align-items: center; gap: 12px;">
                 <button class="button button-dark" type="submit">Save changes</button>
                 <button class="button" type="button" onclick="document.getElementById('change-password-dialog').showModal()" style="background: #E85D26; color: #FFFFFF; border: none;">

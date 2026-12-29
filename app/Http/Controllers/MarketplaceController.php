@@ -69,7 +69,21 @@ class MarketplaceController extends Controller
                 'pendingCancellations' => Booking::query()->with(['customer', 'photographer'])->where('cancellation_status', 'requested')->latest('cancelled_at')->get(),
                 'pendingRefunds' => Booking::query()->with(['customer', 'photographer'])->where('refund_status', 'pending_refund')->latest('cancelled_at')->get(),
                 'pendingPayouts' => Booking::query()->with(['customer', 'photographer'])->where('refund_status', 'refunded')
-                    ->where('photographer_comp_amount', '>', 0)->whereNull('payout_receipt_path')->latest('refunded_at')->get()],
+                    ->where('photographer_comp_amount', '>', 0)->whereNull('payout_paid_at')->latest('refunded_at')->get()],
+            'admin-cancellations' => [
+                ...$pageData,
+                'pendingCancellations' => Booking::query()->with(['customer', 'photographer.photographerProfile'])
+                    ->where('cancellation_status', 'requested')->latest('cancelled_at')->get(),
+                'pendingRefunds' => Booking::query()->with(['customer', 'photographer.photographerProfile'])
+                    ->whereNotNull('cancelled_by')->where('refund_status', 'pending_refund')->latest('cancelled_at')->get(),
+                'pendingPayouts' => Booking::query()->with(['customer', 'photographer.photographerProfile'])
+                    ->whereNotNull('cancelled_by')->where('refund_status', 'refunded')->where('photographer_comp_amount', '>', 0)
+                    ->whereNull('payout_paid_at')->latest('refunded_at')->get(),
+                'cancellationHistory' => Booking::query()->with(['customer', 'photographer.photographerProfile', 'payments'])
+                    ->where(fn (Builder $bookings) => $bookings->whereIn('cancellation_status', ['approved', 'rejected'])
+                        ->orWhereIn('status', ['cancelled', 'rejected']))
+                    ->latest('cancelled_at')->paginate(20)->withQueryString(),
+            ],
             'admin-complaints' => [...$pageData, ...$this->complaintListing($request)],
             default => $pageData,
         };
@@ -408,16 +422,25 @@ class MarketplaceController extends Controller
 
     public function receipt(Request $request, Booking $booking)
 {
-    abort_unless($booking->customer_id === $request->user()->id && $booking->isFunded(), 404);
+    $isCustomer = $booking->customer_id === $request->user()->id;
+    $isAdmin = $request->user()->role === 'admin';
+    abort_unless(($isCustomer || $isAdmin) && $booking->isFunded(), 404);
 
     $booking->load(['photographer.photographerProfile', 'package', 'payments']);
 
     return view('website', [
         'page' => 'customer-receipt',
         'title' => 'Payment Receipt',
-        'role' => 'Customer',
+        'role' => $isAdmin ? 'Administrator' : 'Customer',
         'active' => 'bookings',
-        'navigation' => [
+        'navigation' => $isAdmin ? [
+            ['key' => 'dashboard', 'label' => 'Dashboard', 'url' => '/admin/dashboard', 'icon' => '▦'],
+            ['key' => 'verify', 'label' => 'Verify Photographers', 'url' => '/admin/verify', 'icon' => '✓'],
+            ['key' => 'bookings', 'label' => 'Booking Records', 'url' => '/admin/bookings', 'icon' => '◷'],
+            ['key' => 'cancellations', 'label' => 'Cancellation Issues', 'url' => '/admin/cancellation-issues', 'icon' => '!'],
+            ['key' => 'complaints', 'label' => 'Complaints & Payments', 'url' => '/admin/complaints', 'icon' => '◇'],
+            ['key' => 'accounts', 'label' => 'Manage Users', 'url' => '/admin/accounts', 'icon' => '♧'],
+        ] : [
             ['key' => 'discover', 'label' => 'Discover', 'url' => '/customer/discover', 'icon' => '◉'],
             ['key' => 'bookings', 'label' => 'My Bookings', 'url' => '/customer/bookings', 'icon' => '▦'],
             ['key' => 'complaints', 'label' => 'Complaints', 'url' => '/customer/complaints', 'icon' => '◇'],
@@ -474,6 +497,10 @@ class MarketplaceController extends Controller
         $data = $request->validate([
             'reason' => ['required', 'string', Rule::in(['Photographer no-show', 'Poor photo quality', 'Late delivery', 'Unprofessional behavior', 'Other'])],
             'description' => ['required', 'string', 'max:5000'],
+            'refund_bank_name' => ['required', 'string', 'max:255'],
+            'refund_account_number' => ['required', 'string', 'max:100'],
+            'refund_account_name' => ['required', 'string', 'max:255'],
+            'refund_phone' => ['nullable', 'string', 'max:32'],
             'evidence.*' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:20480'],
         ]);
         $paths = [];
@@ -498,6 +525,10 @@ class MarketplaceController extends Controller
                     'photographer_id' => $booking->photographer_id,
                     'reason' => $data['reason'],
                     'description' => $data['description'],
+                    'refund_bank_name' => $data['refund_bank_name'],
+                    'refund_account_number' => $data['refund_account_number'],
+                    'refund_account_name' => $data['refund_account_name'],
+                    'refund_phone' => $data['refund_phone'] ?? null,
                     'evidence' => $paths,
                     'status' => 'open',
                 ]);
@@ -521,42 +552,87 @@ class MarketplaceController extends Controller
         return redirect()->route('customer.complaints')->with('status', 'Complaint filed. Payment is protected while an administrator reviews it.');
     }
 
-    public function resolveComplaint(Request $request, Complaint $complaint): RedirectResponse
+    public function resolveComplaint(Request $request, SupabaseStorageService $storage, Complaint $complaint): RedirectResponse
     {
         abort_unless($complaint->status === 'open', 404);
         $data = $request->validate([
             'decision' => ['required', Rule::in(['approve', 'reject'])],
             'resolution' => ['required', 'string', 'max:2000'],
+            'receipt' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:20480'],
         ]);
+        if ($data['decision'] === 'approve') {
+            abort_unless(filled($complaint->refund_bank_name) && filled($complaint->refund_account_number) && filled($complaint->refund_account_name), 409, 'Customer refund bank details are required.');
+        } else {
+            $profile = PhotographerProfile::query()->where('user_id', $complaint->photographer_id)->first();
+            abort_unless(filled($profile?->bank_name) && filled($profile?->bank_account_number) && filled($profile?->bank_account_name), 409, 'Photographer payout bank details are required.');
+        }
+        $booking = $complaint->booking;
+        $file = $data['receipt'];
+        $folder = $data['decision'] === 'approve' ? 'refunds' : 'payouts';
+        $storedPath = $storage->uploadPrivate(
+            $folder.'/'.$booking->id.'/'.Str::uuid().'.'.$file->extension(),
+            file_get_contents($file->getRealPath()),
+            $file->getMimeType(),
+            config('services.supabase.receipts_bucket'),
+        );
 
-        DB::transaction(function () use ($complaint, $data, $request): void {
-            $approved = $data['decision'] === 'approve';
-            $complaint->update([
-                'status' => $approved ? 'resolved_approved' : 'resolved_rejected',
-                'resolution' => $data['resolution'],
-                'resolved_at' => now(),
-                'assigned_admin_id' => $request->user()->id,
-            ]);
-            $complaint->booking()->update([
-                'status' => $approved ? 'refunded' : 'completed',
-                'payment_status' => $approved ? 'refunded' : 'released',
-                'completed_at' => $approved ? null : now(),
-            ]);
-            $complaint->booking->payments()->where('status', 'disputed')->update([
-                'status' => $approved ? 'refunded' : 'released',
-                'released_at' => $approved ? null : now(),
-            ]);
-        });
+        try {
+            DB::transaction(function () use ($complaint, $data, $request, $storedPath): void {
+                $lockedComplaint = Complaint::query()->whereKey($complaint->id)->lockForUpdate()->firstOrFail();
+                abort_unless($lockedComplaint->status === 'open', 409);
+                $booking = Booking::query()->whereKey($lockedComplaint->booking_id)->lockForUpdate()->firstOrFail();
+                $approved = $data['decision'] === 'approve';
+                $total = round((float) $booking->subtotal + (float) $booking->platform_fee, 2);
+                $bookingUpdate = [
+                    'status' => $approved ? 'refunded' : 'completed',
+                    'payment_status' => $approved ? 'refunded' : 'released',
+                    'completed_at' => $approved ? null : now(),
+                    'refund_bank_name' => $lockedComplaint->refund_bank_name,
+                    'refund_account_number' => $lockedComplaint->refund_account_number,
+                    'refund_account_name' => $lockedComplaint->refund_account_name,
+                    'refund_phone' => $lockedComplaint->refund_phone,
+                ];
+                if ($approved) {
+                    $bookingUpdate += [
+                        'refund_status' => 'refunded', 'refund_amount' => $total,
+                        'refund_receipt_path' => $storedPath, 'refunded_at' => now(),
+                    ];
+                } else {
+                    $platformFee = round($total * 0.05, 2);
+                    $bookingUpdate += [
+                        'platform_fee_amount' => $platformFee,
+                        'photographer_comp_amount' => round($total - $platformFee, 2),
+                        'payout_receipt_path' => $storedPath, 'payout_paid_at' => now(),
+                    ];
+                }
+                $lockedComplaint->update([
+                    'status' => $approved ? 'resolved_approved' : 'resolved_rejected',
+                    'resolution' => $data['resolution'], 'resolved_at' => now(),
+                    'assigned_admin_id' => $request->user()->id,
+                ]);
+                $booking->update($bookingUpdate);
+                $booking->payments()->where('status', 'disputed')->update([
+                    'status' => $approved ? 'refunded' : 'released',
+                    'released_at' => $approved ? null : now(),
+                ]);
+            });
+        } catch (\Throwable $exception) {
+            $storage->delete($storedPath);
 
-        $this->notifyUser($complaint->customer, new PortalNotification(
-            'Complaint resolved', "Your complaint {$complaint->reference} was resolved. " . ($data['decision'] === 'approve' ? 'A refund was issued.' : 'Payment was released.'),
-            '/customer/complaints', $data['decision'] === 'approve' ? '$' : '✓'
-        ));
-        $this->notifyUser($complaint->photographer, new PortalNotification(
-            'Complaint resolved', "Complaint {$complaint->reference} was resolved.", '/photographer/bookings', '✓'
-        ));
+            throw $exception;
+        }
 
-        return back()->with('status', 'Complaint resolved and payment updated.');
+        if ($data['decision'] === 'approve') {
+            $this->notifyUser($complaint->customer, new PortalNotification(
+                'Complaint resolved', "Your complaint {$complaint->reference} was approved. The refund is marked as paid.", '/customer/complaints', '$'
+            ));
+        } else {
+            $this->notifyUser($complaint->photographer, new PortalNotification(
+                'Complaint resolved', "Complaint {$complaint->reference} was rejected. Payment was released and payout marked as paid.", '/photographer/bookings', '✓'
+            ));
+        }
+
+        return back()->with('status', $data['decision'] === 'approve' ? 'Complaint approved and refund marked as paid.' : 'Complaint rejected and payout marked as paid.');
     }
 
     public function review(Request $request, Booking $booking): RedirectResponse
@@ -589,6 +665,10 @@ class MarketplaceController extends Controller
             'years_experience' => ['nullable', 'integer', 'min:0', 'max:100'],
             'specialties' => ['required', 'string', 'max:500'],
             'bio' => ['required', 'string', 'max:5000'],
+            'bank_name' => ['nullable', 'string', 'max:255'],
+            'bank_account_number' => ['nullable', 'string', 'max:100'],
+            'bank_account_name' => ['nullable', 'string', 'max:255'],
+            'bank_phone' => ['nullable', 'string', 'max:32'],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480'],
             'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480'],
         ]);
@@ -637,6 +717,10 @@ class MarketplaceController extends Controller
             'years_experience' => $data['years_experience'] ?? null,
             'specialties' => array_values(array_filter(array_map('trim', explode(',', $data['specialties'])))),
             'bio' => $data['bio'],
+            'bank_name' => $data['bank_name'] ?? null,
+            'bank_account_number' => $data['bank_account_number'] ?? null,
+            'bank_account_name' => $data['bank_account_name'] ?? null,
+            'bank_phone' => $data['bank_phone'] ?? null,
             ...$profileImages,
         ]);
         foreach (array_unique($oldProfileImages) as $oldImage) {
@@ -1354,11 +1438,12 @@ class MarketplaceController extends Controller
     /** @return array<string, mixed> */
     private function complaintListing(Request $request): array
     {
+        $tab = in_array($request->query('tab'), ['complaints', 'payouts'], true) ? $request->query('tab') : 'complaints';
         $listing = $this->listingOptions($request, ['status' => ['label' => 'Status', 'options' => [
             '' => 'All statuses', 'open' => 'Open', 'under_review' => 'Under Review', 'resolved' => 'Resolved',
             'disputed' => 'Disputed', 'refunded' => 'Refunded', 'released' => 'Released',
         ]]], ['newest' => 'Newest', 'oldest' => 'Oldest'], defaults: ['status' => 'open']);
-        $query = Complaint::query()->with(['customer', 'photographer', 'booking']);
+        $query = Complaint::query()->with(['customer', 'photographer.photographerProfile', 'booking']);
         $status = $listing['filters']['status'];
         if ($status === 'resolved') {
             $query->where('status', 'like', 'resolved%');
@@ -1369,7 +1454,12 @@ class MarketplaceController extends Controller
         }
         $query->orderBy('created_at', $listing['filters']['sort'] === 'oldest' ? 'asc' : 'desc')->orderByDesc('id');
 
-        return ['complaints' => $query->paginate(20)->withQueryString(), 'listing' => $listing];
+        $readyPayouts = Booking::query()->with(['customer', 'photographer.photographerProfile'])
+            ->where('status', 'completed')->where('payment_status', 'released')->whereNull('payout_paid_at')
+            ->whereDoesntHave('complaints', fn (Builder $complaints) => $complaints->whereIn('status', ['open', 'under_review']))
+            ->latest('completed_at')->paginate(20)->withQueryString();
+
+        return ['complaints' => $query->paginate(20)->withQueryString(), 'listing' => $listing, 'complaintsTab' => $tab, 'readyPayouts' => $readyPayouts];
     }
 
     /** @return array<string, mixed> */
@@ -1496,7 +1586,7 @@ class MarketplaceController extends Controller
         $paymentStatus = $listing['filters']['payment_status'];
         $sort = $listing['filters']['sort'];
 
-        $query = Booking::query()->with(['customer', 'photographer', 'payments']);
+        $query = Booking::query()->with(['customer', 'photographer.photographerProfile', 'payments', 'complaints']);
         if ($search !== '') {
             $query->where(function (Builder $query) use ($search): void {
                 $query->whereLike('reference', "%{$search}%")

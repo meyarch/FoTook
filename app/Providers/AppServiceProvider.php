@@ -40,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
                 'requests' => 0, 'photographer_bookings' => 0,
                 'customer_bookings' => 0, 'customer_complaints' => 0,
                 'verify' => 0, 'complaints' => 0,
+                'cancellations' => 0,
             ];
 
             if ($user?->role === 'photographer') {
@@ -67,6 +68,10 @@ class AppServiceProvider extends ServiceProvider
                         ->orWhere('status', 'disputed')
                         ->orWhereHas('complaints', fn ($complaints) => $complaints->whereIn('status', ['open', 'under_review'])))
                     ->count();
+                $sidebarCounts['cancellations'] = Booking::query()->where('cancellation_status', 'requested')->count()
+                    + Booking::query()->whereNotNull('cancelled_by')->where('refund_status', 'pending_refund')->count()
+                    + Booking::query()->whereNotNull('cancelled_by')->where('photographer_comp_amount', '>', 0)
+                        ->where('refund_status', 'refunded')->whereNull('payout_paid_at')->count();
             }
 
             $view->with([

@@ -93,7 +93,7 @@
             <div class="sidebar-context"><span class="context-label">YOUR SPACE</span><span class="context-name">{{ $role }} portal</span></div>
             <nav class="side-nav" aria-label="Main navigation">
                 @foreach ($navigation as $item)
-                    <a class="side-link {{ $active === $item['key'] ? 'active' : '' }}" href="{{ url($item['url']) }}" @if ($active === $item['key']) aria-current="page" @endif><span class="side-icon" aria-hidden="true">{{ $item['icon'] }}</span><span>{{ $item['label'] }}</span>@php($countKey = match ([$role, $item['key']]) { ['Photographer', 'requests'] => 'requests', ['Photographer', 'bookings'] => 'photographer_bookings', ['Customer', 'bookings'] => 'customer_bookings', ['Customer', 'complaints'] => 'customer_complaints', ['Administrator', 'verify'] => 'verify', ['Administrator', 'complaints'] => 'complaints', default => null })@if ($countKey && $sidebarCounts[$countKey] > 0)<span class="nav-count {{ in_array($countKey, ['complaints', 'customer_complaints'], true) ? 'nav-count-alert' : '' }}">{{ $sidebarCounts[$countKey] }}</span>@endif</a>
+                    <a class="side-link {{ $active === $item['key'] ? 'active' : '' }}" href="{{ url($item['url']) }}" @if ($active === $item['key']) aria-current="page" @endif><span class="side-icon" aria-hidden="true">{{ $item['icon'] }}</span><span>{{ $item['label'] }}</span>@php($countKey = match ([$role, $item['key']]) { ['Photographer', 'requests'] => 'requests', ['Photographer', 'bookings'] => 'photographer_bookings', ['Customer', 'bookings'] => 'customer_bookings', ['Customer', 'complaints'] => 'customer_complaints', ['Administrator', 'verify'] => 'verify', ['Administrator', 'complaints'] => 'complaints', ['Administrator', 'cancellations'] => 'cancellations', default => null })@if ($countKey && $sidebarCounts[$countKey] > 0)<span class="nav-count {{ in_array($countKey, ['complaints', 'customer_complaints'], true) ? 'nav-count-alert' : '' }}">{{ $sidebarCounts[$countKey] }}</span>@endif</a>
                 @endforeach
             </nav>
             @php($mobileNavigation = count($navigation) > 4 ? array_slice($navigation, 0, 3) : $navigation)
@@ -102,7 +102,7 @@
                     <a class="side-link mobile-nav-link {{ $active === $item['key'] ? 'active' : '' }}" href="{{ url($item['url']) }}" @if ($active === $item['key']) aria-current="page" @endif>
                         <span class="side-icon" aria-hidden="true">{{ $item['icon'] }}</span>
                         <span>{{ match ($item['key']) { 'requests' => 'Requests', 'bookings' => 'Bookings', 'verify' => 'Verify', 'accounts' => 'Accounts', 'availability' => 'Available', 'reviews' => 'Reviews', default => $item['label'] } }}</span>
-                        @php($countKey = match ([$role, $item['key']]) { ['Photographer', 'requests'] => 'requests', ['Photographer', 'bookings'] => 'photographer_bookings', ['Customer', 'bookings'] => 'customer_bookings', ['Customer', 'complaints'] => 'customer_complaints', ['Administrator', 'verify'] => 'verify', ['Administrator', 'complaints'] => 'complaints', default => null })
+                        @php($countKey = match ([$role, $item['key']]) { ['Photographer', 'requests'] => 'requests', ['Photographer', 'bookings'] => 'photographer_bookings', ['Customer', 'bookings'] => 'customer_bookings', ['Customer', 'complaints'] => 'customer_complaints', ['Administrator', 'verify'] => 'verify', ['Administrator', 'complaints'] => 'complaints', ['Administrator', 'cancellations'] => 'cancellations', default => null })
                         @if ($countKey && $sidebarCounts[$countKey] > 0)<span class="nav-count {{ in_array($countKey, ['complaints', 'customer_complaints'], true) ? 'nav-count-alert' : '' }}">{{ $sidebarCounts[$countKey] }}</span>@endif
                     </a>
                 @endforeach
@@ -116,7 +116,7 @@
                             @foreach ($moreNavigation as $item)
                                 <a class="mobile-nav-option {{ $active === $item['key'] ? 'active' : '' }}" href="{{ url($item['url']) }}" @if ($active === $item['key']) aria-current="page" @endif>
                                     <span class="side-icon" aria-hidden="true">{{ $item['icon'] }}</span><span>{{ $item['label'] }}</span>
-                                    @php($countKey = match ([$role, $item['key']]) { ['Photographer', 'requests'] => 'requests', ['Photographer', 'bookings'] => 'photographer_bookings', ['Customer', 'bookings'] => 'customer_bookings', ['Customer', 'complaints'] => 'customer_complaints', ['Administrator', 'verify'] => 'verify', ['Administrator', 'complaints'] => 'complaints', default => null })
+                                    @php($countKey = match ([$role, $item['key']]) { ['Photographer', 'requests'] => 'requests', ['Photographer', 'bookings'] => 'photographer_bookings', ['Customer', 'bookings'] => 'customer_bookings', ['Customer', 'complaints'] => 'customer_complaints', ['Administrator', 'verify'] => 'verify', ['Administrator', 'complaints'] => 'complaints', ['Administrator', 'cancellations'] => 'cancellations', default => null })
                                     @if ($countKey && $sidebarCounts[$countKey] > 0)<span class="nav-count {{ in_array($countKey, ['complaints', 'customer_complaints'], true) ? 'nav-count-alert' : '' }}">{{ $sidebarCounts[$countKey] }}</span>@endif
                                 </a>
                             @endforeach
@@ -240,6 +240,10 @@
 
                     @case('admin-bookings')
                         @include('website-pages.admin-bookings')
+                        @break
+
+                    @case('admin-cancellations')
+                        @include('website-pages.admin-cancellations')
                         @break
 
                     @case('admin-complaints')

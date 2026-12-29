@@ -1,3 +1,8 @@
+<nav class="admin-financial-tabs" aria-label="Financial queues">
+    <a class="{{ $complaintsTab === 'complaints' ? 'active' : '' }}" href="{{ route('admin.complaints', ['tab' => 'complaints']) }}">Complaints</a>
+    <a class="{{ $complaintsTab === 'payouts' ? 'active' : '' }}" href="{{ route('admin.complaints', ['tab' => 'payouts']) }}">Ready for Payout</a>
+</nav>
+@if ($complaintsTab === 'complaints')
 @include('website-pages.partials.listing-toolbar', ['listingRoute' => 'admin.complaints'])
 <div class="complaint-admin-layout" data-complaint-workspace>
     <section class="panel complaint-queue">
@@ -38,11 +43,19 @@
                     @endforelse
                 </div>
                 <div class="complaint-escrow-summary"><span>{{ $complaint->booking->paymentLabel() }}</span><strong>{{ $complaint->booking->currency }} {{ number_format((float)$complaint->booking->subtotal + (float)$complaint->booking->platform_fee, 2) }}</strong></div>
+                <div class="complaint-parties">
+                    <div><small>Customer refund bank</small><strong>{{ $complaint->refund_bank_name ?: 'Not provided' }} · {{ $complaint->refund_account_number ?: 'Not provided' }} · {{ $complaint->refund_account_name ?: 'Not provided' }} @if($complaint->refund_phone)· {{ $complaint->refund_phone }}@endif</strong></div>
+                    <div><small>Photographer payout bank</small><strong>{{ $complaint->photographer->photographerProfile?->bank_name ?: 'Not provided' }} · {{ $complaint->photographer->photographerProfile?->bank_account_number ?: 'Not provided' }} · {{ $complaint->photographer->photographerProfile?->bank_account_name ?: 'Not provided' }} @if($complaint->photographer->photographerProfile?->bank_phone)· {{ $complaint->photographer->photographerProfile->bank_phone }}@endif</strong></div>
+                </div>
                 @if ($complaint->status === 'open')
-                <form class="form-stack complaint-resolution-form" method="POST" action="{{ route('admin.complaints.resolve', $complaint) }}">
+                @php($refundBankReady = filled($complaint->refund_bank_name) && filled($complaint->refund_account_number) && filled($complaint->refund_account_name))
+                @php($payoutBankReady = filled($complaint->photographer->photographerProfile?->bank_name) && filled($complaint->photographer->photographerProfile?->bank_account_number) && filled($complaint->photographer->photographerProfile?->bank_account_name))
+                <form class="form-stack complaint-resolution-form" method="POST" enctype="multipart/form-data" action="{{ route('admin.complaints.resolve', $complaint) }}">
                     @csrf
                     <label class="field"><span>Resolution note</span><textarea name="resolution" required maxlength="2000"></textarea></label>
-                    <div class="card-actions"><button class="button button-outline" name="decision" value="reject" type="submit">Reject · release payment</button><button class="button button-dark" name="decision" value="approve" type="submit">Approve · refund customer</button></div>
+                    <label class="field"><span>Required transfer receipt (image or PDF, up to 20 MB)</span><input type="file" name="receipt" accept="image/jpeg,image/png,application/pdf" required></label>
+                    <div class="card-actions"><button class="button button-outline" name="decision" value="reject" type="submit" @disabled(! $payoutBankReady)>Reject · release payment</button><button class="button button-dark" name="decision" value="approve" type="submit" @disabled(! $refundBankReady)>Approve · refund customer</button></div>
+                    @if (! $refundBankReady || ! $payoutBankReady)<p class="booking-expiry">Complete the missing bank details before selecting the matching decision.</p>@endif
                 </form>
                 @elseif ($complaint->resolution)
                     <p class="notice">Resolution: {{ $complaint->resolution }}</p>
@@ -54,3 +67,25 @@
     </section>
 </div>
 @include('website-pages.partials.listing-pagination', ['records' => $complaints])
+@else
+<section class="panel admin-refund-panel">
+    <div class="panel-heading"><div><span class="eyebrow">Manual bank transfers</span><h2>Ready for Payout</h2></div></div>
+    @forelse ($readyPayouts as $payout)
+        @php($total = round((float) $payout->subtotal + (float) $payout->platform_fee, 2))
+        @php($fee = round($total * .05, 2))
+        <article class="booking-detail-list">
+            <div><dt>Booking</dt><dd>{{ $payout->reference }} · {{ $payout->customer->name }} · {{ $payout->photographer->name }} · {{ $payout->package_name }}</dd></div>
+            <div><dt>Payment split</dt><dd>Total {{ $payout->currency }} {{ number_format($total, 2) }} · FoTook 5% {{ number_format($fee, 2) }} · Photographer 95% {{ number_format($total - $fee, 2) }}</dd></div>
+            <div><dt>Photographer bank</dt><dd>{{ $payout->photographer->photographerProfile?->bank_name ?: 'Missing' }} · {{ $payout->photographer->photographerProfile?->bank_account_number ?: 'Missing' }} · {{ $payout->photographer->photographerProfile?->bank_account_name ?: 'Missing' }} @if($payout->photographer->photographerProfile?->bank_phone)· {{ $payout->photographer->photographerProfile->bank_phone }}@endif</dd></div>
+            @if (filled($payout->photographer->photographerProfile?->bank_name) && filled($payout->photographer->photographerProfile?->bank_account_number) && filled($payout->photographer->photographerProfile?->bank_account_name))
+                <form class="form-grid" method="POST" enctype="multipart/form-data" action="{{ route('admin.bookings.payout', $payout) }}">@csrf<label class="field"><span>Transfer receipt (image or PDF)</span><input type="file" name="receipt" accept="image/jpeg,image/png,application/pdf" required></label><button class="button button-dark" type="submit">Mark Paid &amp; Upload Receipt</button></form>
+            @else
+                <p class="booking-expiry">Waiting for photographer payout bank details.</p>
+            @endif
+        </article>
+    @empty
+        <p class="muted-line">No completed bookings are waiting for payout.</p>
+    @endforelse
+    @include('website-pages.partials.listing-pagination', ['records' => $readyPayouts])
+</section>
+@endif

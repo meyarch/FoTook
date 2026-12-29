@@ -234,16 +234,31 @@ class BookingOperationsController extends Controller
     public function markPayoutPaid(Request $request, SupabaseStorageService $storage, Booking $booking): RedirectResponse
     {
         $data = $request->validate(['receipt' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:20480']]);
-        abort_unless((float) $booking->photographer_comp_amount > 0 && $booking->refund_status === 'refunded' && $booking->payout_receipt_path === null, 409);
+        $isCancellationCompensation = (float) $booking->photographer_comp_amount > 0 && $booking->refund_status === 'refunded';
+        $isRegularPayout = $booking->status === 'completed' && $booking->payment_status === 'released'
+            && ! $booking->complaints()->whereIn('status', ['open', 'under_review'])->exists();
+        abort_unless(($isCancellationCompensation || $isRegularPayout) && $booking->payout_receipt_path === null && $booking->payout_paid_at === null, 409);
+        $profile = PhotographerProfile::query()->where('user_id', $booking->photographer_id)->first();
+        abort_unless(filled($profile?->bank_name) && filled($profile?->bank_account_number) && filled($profile?->bank_account_name), 409, 'Photographer payout bank details are required.');
         $file = $data['receipt'];
         $path = 'payouts/'.$booking->id.'/'.Str::uuid().'.'.$file->extension();
         $storedPath = $storage->uploadPrivate($path, file_get_contents($file->getRealPath()), $file->getMimeType(), config('services.supabase.receipts_bucket'));
 
         try {
-            DB::transaction(function () use ($booking, $storedPath): void {
+            DB::transaction(function () use ($booking, $storedPath, $isCancellationCompensation): void {
                 $locked = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
-                abort_unless((float) $locked->photographer_comp_amount > 0 && $locked->refund_status === 'refunded' && $locked->payout_receipt_path === null, 409);
-                $locked->update(['payout_receipt_path' => $storedPath, 'payout_paid_at' => now()]);
+                abort_unless($locked->payout_receipt_path === null && $locked->payout_paid_at === null, 409);
+                if ($isCancellationCompensation) {
+                    abort_unless((float) $locked->photographer_comp_amount > 0 && $locked->refund_status === 'refunded', 409);
+                    $amounts = [];
+                } else {
+                    abort_unless($locked->status === 'completed' && $locked->payment_status === 'released'
+                        && ! $locked->complaints()->whereIn('status', ['open', 'under_review'])->exists(), 409);
+                    $total = round((float) $locked->subtotal + (float) $locked->platform_fee, 2);
+                    $platformFee = round($total * 0.05, 2);
+                    $amounts = ['platform_fee_amount' => $platformFee, 'photographer_comp_amount' => round($total - $platformFee, 2)];
+                }
+                $locked->update(['payout_receipt_path' => $storedPath, 'payout_paid_at' => now(), ...$amounts]);
             });
         } catch (\Throwable $exception) {
             $storage->delete($storedPath);
@@ -252,11 +267,14 @@ class BookingOperationsController extends Controller
         }
 
         $this->notifyUser($booking->photographer, new PortalNotification(
-            'Cancellation compensation paid', "Admin marked the compensation for {$booking->reference} as paid and attached its receipt.",
+            $isCancellationCompensation ? 'Cancellation compensation paid' : 'Booking payout paid',
+            $isCancellationCompensation
+                ? "Admin marked the compensation for {$booking->reference} as paid and attached its receipt."
+                : "Admin marked the payout for {$booking->reference} as paid and attached its receipt.",
             '/photographer/bookings', '$'
         ));
 
-        return back()->with('status', 'Photographer compensation marked as paid.');
+        return back()->with('status', $isCancellationCompensation ? 'Photographer compensation marked as paid.' : 'Photographer payout marked as paid.');
     }
 
     public function refundReceipt(Request $request, SupabaseStorageService $storage, Booking $booking): Response

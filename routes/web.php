@@ -37,6 +37,7 @@ $adminNavigation = [
     ['key' => 'dashboard', 'label' => 'Dashboard', 'url' => '/admin/dashboard', 'icon' => '▦'],
     ['key' => 'verify', 'label' => 'Verify Photographers', 'url' => '/admin/verify', 'icon' => '✓'],
     ['key' => 'bookings', 'label' => 'Booking Records', 'url' => '/admin/bookings', 'icon' => '◷'],
+    ['key' => 'cancellations', 'label' => 'Cancellation Issues', 'url' => '/admin/cancellation-issues', 'icon' => '!'],
     ['key' => 'complaints', 'label' => 'Complaints & Payments', 'url' => '/admin/complaints', 'icon' => '◇'],
     ['key' => 'accounts', 'label' => 'Manage Users', 'url' => '/admin/accounts', 'icon' => '♧'],
     ['key' => 'profile', 'label' => 'Profile', 'url' => '/admin/profile', 'icon' => '◎'],
@@ -64,6 +65,7 @@ $pages = [
     '/admin/accounts' => ['page' => 'admin-accounts', 'title' => 'Manage Accounts', 'role' => 'Administrator', 'active' => 'accounts', 'navigation' => $adminNavigation, 'name' => 'admin.accounts'],
     '/admin/verify' => ['page' => 'admin-verify', 'title' => 'Verify Photographer Accounts', 'role' => 'Administrator', 'active' => 'verify', 'navigation' => $adminNavigation, 'name' => 'admin.verify'],
     '/admin/bookings' => ['page' => 'admin-bookings', 'title' => 'Monitor Booking Records', 'role' => 'Administrator', 'active' => 'bookings', 'navigation' => $adminNavigation, 'name' => 'admin.bookings'],
+    '/admin/cancellation-issues' => ['page' => 'admin-cancellations', 'title' => 'Cancellation Issues', 'role' => 'Administrator', 'active' => 'cancellations', 'navigation' => $adminNavigation, 'name' => 'admin.cancellations'],
     '/admin/complaints' => ['page' => 'admin-complaints', 'title' => 'Manage Complaints', 'role' => 'Administrator', 'active' => 'complaints', 'navigation' => $adminNavigation, 'name' => 'admin.complaints'],
     '/admin/profile' => ['page' => 'admin-profile', 'title' => 'My Profile', 'role' => 'Administrator', 'active' => 'profile', 'navigation' => $adminNavigation, 'name' => 'admin.profile'],
 ];
@@ -96,7 +98,7 @@ Route::post('/customer/bookings/{booking}/refund-details', [BookingOperationsCon
 Route::get('/customer/bookings/{booking}/state', [MarketplaceController::class, 'bookingState'])->middleware(['auth', 'verified', 'role:customer'])->name('customer.bookings.state');
 Route::post('/customer/bookings/{booking}/review', [MarketplaceController::class, 'review'])->middleware(['auth', 'verified', 'role:customer'])->name('customer.bookings.review');
 Route::get('/customer/bookings/{booking}/receipt', [MarketplaceController::class, 'receipt'])
-    ->middleware(['auth', 'verified', 'role:customer'])
+    ->middleware(['auth', 'verified'])
     ->name('customer.bookings.receipt');
 Route::post('/customer/bookings/{booking}/complaint', [MarketplaceController::class, 'fileComplaint'])->middleware(['auth', 'verified', 'role:customer'])->name('customer.bookings.complaint');
 Route::get('/customer/complaints/{complaint}/evidence/{index}', [MarketplaceController::class, 'evidence'])->middleware(['auth', 'verified', 'role:customer'])->name('customer.complaints.evidence');
