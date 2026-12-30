@@ -232,7 +232,7 @@ class BookingOperationsController extends Controller
     public function markPayoutPaid(Request $request, SupabaseStorageService $storage, Booking $booking): RedirectResponse
     {
         $data = $request->validate(['receipt' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:20480']]);
-        $isCancellationCompensation = (float) $booking->photographer_comp_amount > 0 && $booking->refund_status === 'refunded';
+        $isCancellationCompensation = (float) $booking->photographer_comp_amount > 0 && $booking->cancellation_status === 'approved';
         $isRegularPayout = $booking->status === 'completed' && $booking->payment_status === 'released'
             && ! $booking->complaints()->whereIn('status', ['open', 'under_review'])->exists();
         abort_unless(($isCancellationCompensation || $isRegularPayout) && $booking->payout_receipt_path === null && $booking->payout_paid_at === null, 409);
@@ -247,7 +247,7 @@ class BookingOperationsController extends Controller
                 $locked = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
                 abort_unless($locked->payout_receipt_path === null && $locked->payout_paid_at === null, 409);
                 if ($isCancellationCompensation) {
-                    abort_unless((float) $locked->photographer_comp_amount > 0 && $locked->refund_status === 'refunded', 409);
+                    abort_unless((float) $locked->photographer_comp_amount > 0 && $locked->cancellation_status === 'approved', 409);
                     $amounts = [];
                 } else {
                     abort_unless($locked->status === 'completed' && $locked->payment_status === 'released'

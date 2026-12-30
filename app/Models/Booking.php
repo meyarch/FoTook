@@ -183,7 +183,11 @@ class Booking extends Model
                     ->get();
 
                 foreach ($bookings as $booking) {
-                    $booking->update(['status' => 'rejected_expired', 'payment_status' => 'refunded']);
+                    $booking->update([
+                        'status' => 'rejected_expired', 'payment_status' => 'refunded',
+                        'refund_status' => 'pending_refund',
+                        'refund_amount' => round((float) $booking->subtotal + (float) $booking->platform_fee, 2),
+                    ]);
                     $booking->payments()->where('status', 'held')->update(['status' => 'refunded']);
                     app(PortalNotificationDispatcher::class)->sendAfterResponse($booking->customer, new PortalNotification(
                         'Booking expired and refunded', "{$booking->reference} expired without photographer confirmation. Payment was refunded.",

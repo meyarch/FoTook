@@ -60,7 +60,7 @@ class VerificationManagementTest extends TestCase
             ->assertOk()->assertSee('Incomplete');
     }
 
-    public function test_pending_review_is_fifo_and_has_no_toolbar(): void
+    public function test_pending_review_supports_search_and_sort(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
         $first = User::factory()->create(['role' => 'photographer', 'status' => 'active']);
@@ -71,10 +71,12 @@ class VerificationManagementTest extends TestCase
         $older = $second->verifications()->create(['status' => 'pending', 'submitted_at' => now()->subDays(2)]);
 
         $response = $this->actingAs($admin)->get(route('admin.verify', [
-            'tab' => 'pending', 'search' => 'no match', 'sort' => 'newest',
-        ]))->assertOk()->assertDontSee('listing-toolbar', false);
+            'tab' => 'pending', 'sort' => 'oldest',
+        ]))->assertOk()->assertSee('listing-toolbar', false);
 
         $this->assertSame([$older->id, $newer->id], $response->viewData('verifications')->pluck('id')->all());
+        $this->get(route('admin.verify', ['tab' => 'pending', 'search' => 'no match']))
+            ->assertOk()->assertViewHas('verifications', fn ($items) => $items->isEmpty());
         $this->get(route('admin.verify', ['tab' => 'verified']))
             ->assertOk()->assertSee('Newest verified')->assertSee('Oldest verified')->assertSee('Name A–Z')
             ->assertDontSee('name="status"', false)->assertDontSee('name="action"', false);

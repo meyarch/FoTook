@@ -29,15 +29,16 @@ class PhotographerBookingRequestsTest extends TestCase
         $later->payments()->create(['status' => 'held', 'amount' => 105, 'currency' => 'MYR']);
 
         $response = $this->actingAs($photographer)->get(route('photographer.requests'))
-            ->assertOk()->assertDontSee('listing-toolbar', false);
+            ->assertOk()->assertSee('listing-toolbar', false);
         $this->assertSame([$urgent->id, $later->id], $response->viewData('bookings')->pluck('id')->all());
 
         $this->post(route('photographer.bookings.respond', $urgent), ['decision' => 'accept'])->assertSessionHas('status');
         $this->post(route('photographer.bookings.respond', $later), ['decision' => 'reject'])->assertSessionHas('status');
         $this->assertSame('confirmed', $urgent->fresh()->status);
         $this->assertSame('rejected', $later->fresh()->status);
-        $this->assertSame('refunded', $later->fresh()->payment_status);
-        $this->assertSame('refunded', $later->payments()->first()->status);
+        $this->assertSame('held', $later->fresh()->payment_status);
+        $this->assertSame('pending_refund', $later->fresh()->refund_status);
+        $this->assertSame('held', $later->payments()->first()->status);
         $this->get(route('photographer.requests'))->assertOk()->assertSee('No pending booking requests.');
         $response = $this->get(route('photographer.bookings'))->assertOk()->assertSee('listing-toolbar', false);
         $this->assertSame([$urgent->id], $response->viewData('bookings')->pluck('id')->all());

@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\PhotographerPackage;
 use App\Models\User;
 use App\Services\SubjectClassifierService;
+use App\Services\SupabaseStorageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -83,7 +84,7 @@ class MarketplaceWorkflowTest extends TestCase
         $this->assertDatabaseHas('reviews', ['booking_id' => $booking->id, 'rating' => 5]);
     }
 
-    public function test_rejecting_booking_refunds_and_reopens_the_time(): void
+    public function test_rejecting_booking_queues_a_full_refund_and_reopens_the_time(): void
     {
         [$customer, $photographer, $package, $slot] = $this->marketplaceFixture();
         $this->actingAs($customer)->post(route('customer.book.submit'), ['photographer_id' => $photographer->id, 'package_id' => $package->id, 'starts_at' => $slot->starts_at->toIso8601String(), 'location' => 'Kuala Lumpur']);
@@ -91,8 +92,9 @@ class MarketplaceWorkflowTest extends TestCase
 
         $this->actingAs($photographer)->post(route('photographer.bookings.respond', $booking), ['decision' => 'reject'])->assertSessionHas('status');
         $this->assertSame('rejected', $booking->fresh()->status);
-        $this->assertSame('refunded', $booking->fresh()->payment_status);
-        $this->assertSame('refunded', $booking->payments()->first()->status);
+        $this->assertSame('held', $booking->fresh()->payment_status);
+        $this->assertSame('pending_refund', $booking->fresh()->refund_status);
+        $this->assertSame('held', $booking->payments()->first()->status);
         $this->assertSame('available', $slot->fresh()->status);
     }
 
@@ -108,6 +110,7 @@ class MarketplaceWorkflowTest extends TestCase
 
         $this->actingAs($customer)->post(route('customer.bookings.complaint', $booking), [
             'reason' => 'Poor photo quality', 'description' => 'The delivered photos are damaged.',
+            'refund_bank_name' => 'Test Bank', 'refund_account_number' => '123456789', 'refund_account_name' => 'Test Customer',
             'evidence' => [UploadedFile::fake()->image('evidence.png')],
         ])->assertRedirect(route('customer.complaints'));
         $complaint = $booking->complaints()->firstOrFail();
@@ -115,10 +118,64 @@ class MarketplaceWorkflowTest extends TestCase
         $this->assertSame('disputed', $booking->payments()->first()->status);
 
         $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
-        $this->actingAs($admin)->post(route('admin.complaints.resolve', $complaint), ['decision' => 'approve', 'resolution' => 'Evidence supports the customer.'])->assertSessionHas('status');
+        $this->actingAs($admin)->post(route('admin.complaints.resolve', $complaint), [
+            'decision' => 'approve', 'resolution' => 'Evidence supports the customer.',
+        ])->assertSessionHas('status');
         $this->assertSame('resolved_approved', $complaint->fresh()->status);
-        $this->assertSame('refunded', $booking->fresh()->payment_status);
-        $this->assertSame('refunded', $booking->payments()->first()->status);
+        $this->assertSame('pending_refund', $booking->fresh()->refund_status);
+        $this->assertSame('held', $booking->payments()->first()->status);
+        $this->get(route('admin.payments.index', ['tab' => 'refunds']))->assertOk()->assertSee('Complaint Refund')->assertSee('Refunds to Customer');
+    }
+
+    public function test_refund_and_payout_receipts_are_limited_to_their_recipients(): void
+    {
+        [$customer, $photographer] = $this->marketplaceFixture();
+        $this->actingAs($customer);
+        $package = $photographer->packages()->firstOrFail();
+        $slot = $photographer->availabilitySlots()->firstOrFail();
+        $this->post(route('customer.book.submit'), [
+            'photographer_id' => $photographer->id, 'package_id' => $package->id,
+            'starts_at' => $slot->starts_at->toIso8601String(), 'location' => 'Kuala Lumpur',
+        ]);
+        $booking = $this->completeCheckout(367.5);
+        $booking->update(['refund_receipt_path' => 'private:refund.pdf', 'payout_receipt_path' => 'private:payout.pdf']);
+        $otherCustomer = User::factory()->create(['role' => 'customer', 'status' => 'active']);
+        $otherPhotographer = User::factory()->create(['role' => 'photographer', 'status' => 'active']);
+        $storage = $this->mock(SupabaseStorageService::class);
+        $storage->shouldReceive('downloadPrivate')->with('private:refund.pdf')->once()->andReturn(response('refund'));
+        $storage->shouldReceive('downloadPrivate')->with('private:payout.pdf')->once()->andReturn(response('payout'));
+
+        $this->actingAs($customer)->get(route('bookings.refund-receipt', $booking))->assertOk()->assertSee('refund');
+        $this->get(route('bookings.payout-receipt', $booking))->assertForbidden();
+        $this->actingAs($otherCustomer)->get(route('bookings.refund-receipt', $booking))->assertForbidden();
+        $this->actingAs($photographer)->get(route('bookings.payout-receipt', $booking))->assertOk()->assertSee('payout');
+        $this->get(route('bookings.refund-receipt', $booking))->assertForbidden();
+        $this->actingAs($otherPhotographer)->get(route('bookings.payout-receipt', $booking))->assertForbidden();
+    }
+
+    public function test_late_customer_cancellation_queues_refund_and_photographer_fee_separately(): void
+    {
+        [$customer, $photographer, $package, $slot] = $this->marketplaceFixture();
+        $this->actingAs($customer)->post(route('customer.book.submit'), [
+            'photographer_id' => $photographer->id, 'package_id' => $package->id,
+            'starts_at' => $slot->starts_at->toIso8601String(), 'location' => 'Kuala Lumpur',
+        ]);
+        $booking = $this->completeCheckout(367.5);
+        $this->actingAs($photographer)->post(route('photographer.bookings.respond', $booking), ['decision' => 'accept']);
+        $photographer->photographerProfile()->update([
+            'bank_name' => 'Test Bank', 'bank_account_number' => '123456789', 'bank_account_name' => 'Test Photographer',
+        ]);
+
+        $this->actingAs($customer)->post(route('customer.bookings.cancel', $booking), [
+            'reason' => 'Plans changed',
+            'bank_name' => 'Test Bank', 'account_number' => '987654321', 'account_name' => 'Test Customer',
+        ])->assertSessionHas('status');
+
+        $this->assertGreaterThan(0, (float) $booking->fresh()->refund_amount);
+        $this->assertGreaterThan(0, (float) $booking->fresh()->photographer_comp_amount);
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'status' => 'active']));
+        $this->get(route('admin.payments.index', ['tab' => 'refunds']))->assertOk()->assertSee('Late Cancellation');
+        $this->get(route('admin.payments.index', ['tab' => 'payouts']))->assertOk()->assertSee('Cancellation Fee');
     }
 
     public function test_admin_can_reject_a_complaint_and_release_payment_to_photographer(): void
@@ -132,14 +189,20 @@ class MarketplaceWorkflowTest extends TestCase
         }
         $this->actingAs($customer)->post(route('customer.bookings.complaint', $booking), [
             'reason' => 'Late delivery', 'description' => 'The delivery was disputed.',
+            'refund_bank_name' => 'Test Bank', 'refund_account_number' => '123456789', 'refund_account_name' => 'Test Customer',
         ]);
         $complaint = $booking->complaints()->firstOrFail();
         $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
-
-        $this->actingAs($admin)->post(route('admin.complaints.resolve', $complaint), ['decision' => 'reject', 'resolution' => 'The delivery was completed as agreed.'])->assertSessionHas('status');
+        $photographer->photographerProfile()->update([
+            'bank_name' => 'Test Bank', 'bank_account_number' => '123456789', 'bank_account_name' => 'Test Photographer',
+        ]);
+        $this->actingAs($admin)->post(route('admin.complaints.resolve', $complaint), [
+            'decision' => 'reject', 'resolution' => 'The delivery was completed as agreed.',
+        ])->assertSessionHas('status');
         $this->assertSame('resolved_rejected', $complaint->fresh()->status);
         $this->assertSame('released', $booking->fresh()->payment_status);
         $this->assertSame('released', $booking->payments()->first()->status);
+        $this->get(route('admin.payments.index', ['tab' => 'payouts']))->assertOk()->assertSee('Complaint Resolution')->assertSee('Payouts to Photographer');
     }
 
     public function test_verification_rejection_allows_resubmission_and_approval_unlocks_discovery(): void
@@ -195,7 +258,7 @@ class MarketplaceWorkflowTest extends TestCase
         Config::set('services.clip.url', null);
         [$customer, $photographer] = $this->marketplaceFixture();
         $this->actingAs($photographer)->post(route('photographer.portfolio.store'), [
-            'images' => [UploadedFile::fake()->image('portrait.jpg')],
+            'image' => UploadedFile::fake()->image('portrait.jpg'),
         ])->assertSessionHas('status');
         $portfolio = $photographer->portfolioItems()->firstOrFail();
         $this->assertNotEmpty($portfolio->detected_subject);

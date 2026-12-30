@@ -42,12 +42,12 @@ class SharedListingFiltersTest extends TestCase
         $this->actingAs($customer)->get(route('customer.bookings', ['status' => 'pending', 'sort' => 'oldest']))
             ->assertOk()->assertSee('FT-UNPAID')->assertDontSee('FT-HELD')->assertSee('Reset filters');
         $this->actingAs($photographer)->get(route('photographer.requests', ['status' => 'released']))
-            ->assertOk()->assertSee('Alice Customer')->assertDontSee('listing-toolbar', false);
+            ->assertOk()->assertSee('Alice Customer')->assertSee('listing-toolbar', false);
         $this->get(route('photographer.requests', ['status' => 'held']))->assertOk()->assertSee('Alice Customer');
         $this->get(route('photographer.requests', ['status' => 'refunded']))
             ->assertOk()->assertDontSee('payment-badge-refunded', false);
         $this->get(route('photographer.bookings', ['status' => 'refunded']))
-            ->assertOk()->assertDontSee('payment-badge-refunded', false)->assertSee('listing-toolbar', false);
+            ->assertOk()->assertSee('FT-REFUNDED')->assertSee('payment-badge-refunded', false)->assertSee('listing-toolbar', false);
         $this->actingAs($admin)->get(route('admin.verify', ['search' => 'Perak', 'status' => 'pending', 'sort' => 'name']))
             ->assertOk()->assertSee('Ben Studio');
         $this->get(route('admin.accounts', ['search' => 'Perak', 'role' => 'photographer', 'verification' => 'pending']))

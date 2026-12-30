@@ -250,6 +250,10 @@
                     @case('admin-complaints')
                         @include('website-pages.admin-complaints')
                         @break
+
+                    @case('admin-payments')
+                        @include('website-pages.admin-payments')
+                        @break
                 @endswitch
             </div>
         </main>

@@ -38,7 +38,8 @@ $adminNavigation = [
     ['key' => 'verify', 'label' => 'Verify Photographers', 'url' => '/admin/verify', 'icon' => '✓'],
     ['key' => 'bookings', 'label' => 'Booking Records', 'url' => '/admin/bookings', 'icon' => '◷'],
     ['key' => 'cancellations', 'label' => 'Cancellation Issues', 'url' => '/admin/cancellation-issues', 'icon' => '!'],
-    ['key' => 'complaints', 'label' => 'Complaints & Payments', 'url' => '/admin/complaints', 'icon' => '◇'],
+    ['key' => 'complaints', 'label' => 'Manage Complaints', 'url' => '/admin/complaints', 'icon' => '◇'],
+    ['key' => 'payments', 'label' => 'Payments', 'url' => '/admin/payments', 'icon' => '$'],
     ['key' => 'accounts', 'label' => 'Manage Users', 'url' => '/admin/accounts', 'icon' => '♧'],
     ['key' => 'profile', 'label' => 'Profile', 'url' => '/admin/profile', 'icon' => '◎'],
 ];
@@ -67,6 +68,7 @@ $pages = [
     '/admin/bookings' => ['page' => 'admin-bookings', 'title' => 'Monitor Booking Records', 'role' => 'Administrator', 'active' => 'bookings', 'navigation' => $adminNavigation, 'name' => 'admin.bookings'],
     '/admin/cancellation-issues' => ['page' => 'admin-cancellations', 'title' => 'Cancellation Issues', 'role' => 'Administrator', 'active' => 'cancellations', 'navigation' => $adminNavigation, 'name' => 'admin.cancellations'],
     '/admin/complaints' => ['page' => 'admin-complaints', 'title' => 'Manage Complaints', 'role' => 'Administrator', 'active' => 'complaints', 'navigation' => $adminNavigation, 'name' => 'admin.complaints'],
+    '/admin/payments' => ['page' => 'admin-payments', 'title' => 'Payments', 'role' => 'Administrator', 'active' => 'payments', 'navigation' => $adminNavigation, 'name' => 'admin.payments.index'],
     '/admin/profile' => ['page' => 'admin-profile', 'title' => 'My Profile', 'role' => 'Administrator', 'active' => 'profile', 'navigation' => $adminNavigation, 'name' => 'admin.profile'],
 ];
 
