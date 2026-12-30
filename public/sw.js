@@ -19,7 +19,10 @@ self.addEventListener('fetch', (event) => {
     const request = event.request;
     const url = new URL(request.url);
 
-    if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+    if (url.origin !== self.location.origin
+        || url.pathname.endsWith('/state')
+        || url.pathname.includes('/bookings/')
+        || request.method !== 'GET') return;
 
     if (request.mode === 'navigate') {
         event.respondWith(fetch(request).catch(async () => {

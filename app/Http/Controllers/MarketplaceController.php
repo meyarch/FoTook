@@ -400,7 +400,6 @@ class MarketplaceController extends Controller
     public function bookingState(Request $request, Booking $booking): JsonResponse
     {
         abort_unless($booking->customer_id === $request->user()->id, 404);
-        $booking->refresh();
 
         return response()->json(['status' => $booking->status, 'payment_status' => $booking->payment_status]);
     }

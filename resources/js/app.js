@@ -9,6 +9,20 @@ pageProgress.setAttribute('aria-hidden', 'true');
 document.body.append(pageProgress);
 
 let progressResetTimer;
+const bookingPollControllers = new Set();
+const bookingPollRestarts = new Set();
+let bookingPollingPaused = false;
+
+const pauseBookingPolling = () => {
+    bookingPollingPaused = true;
+    bookingPollControllers.forEach((controller) => controller.abort());
+};
+
+const resumeBookingPolling = () => {
+    bookingPollingPaused = false;
+    bookingPollRestarts.forEach((restart) => restart());
+};
+
 const startPageProgress = () => {
     window.clearTimeout(progressResetTimer);
     pageProgress.classList.add('is-active');
@@ -32,13 +46,16 @@ document.addEventListener('click', (event) => {
     const url = new URL(link.href, window.location.href);
     if (url.origin !== window.location.origin || !['http:', 'https:'].includes(url.protocol)) return;
     if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
+    pauseBookingPolling();
     startPageProgress();
 });
 
 document.addEventListener('submit', (event) => {
     const form = event.target;
-    if (!(form instanceof HTMLFormElement) || event.defaultPrevented || form.hasAttribute('data-no-loading')
-        || form.target.toLowerCase() === '_blank' || form.method.toLowerCase() === 'dialog') return;
+    if (!(form instanceof HTMLFormElement) || event.defaultPrevented) return;
+    pauseBookingPolling();
+    if (form.hasAttribute('data-no-loading') || form.target.toLowerCase() === '_blank'
+        || form.method.toLowerCase() === 'dialog') return;
     if (form.dataset.loadingSubmitted === 'true') {
         event.preventDefault();
         return;
@@ -55,6 +72,7 @@ document.addEventListener('submit', (event) => {
 
 window.addEventListener('pageshow', () => {
     resetPageProgress();
+    resumeBookingPolling();
     document.querySelectorAll('form[data-loading-submitted="true"]').forEach((form) => {
         delete form.dataset.loadingSubmitted;
         form.querySelectorAll('[aria-busy="true"].is-submitting').forEach((submitter) => {
@@ -63,6 +81,7 @@ window.addEventListener('pageshow', () => {
         });
     });
 });
+window.addEventListener('pagehide', pauseBookingPolling);
 
 document.querySelectorAll('img[loading="lazy"]').forEach((image) => {
     if (image.complete) return;
@@ -820,30 +839,54 @@ document.querySelectorAll('[data-profile-image-lightbox]').forEach((dialog) => {
 });
 
 document.querySelectorAll('[data-booking-live]').forEach((booking) => {
+    let pollTimer;
+    let controller;
+
+    const schedulePoll = (delay = 30000) => {
+        window.clearTimeout(pollTimer);
+        if (!bookingPollingPaused && document.visibilityState === 'visible') {
+            pollTimer = window.setTimeout(pollBooking, delay);
+        }
+    };
+
     const pollBooking = async () => {
-        if (document.hidden) {
+        if (controller || bookingPollingPaused || document.visibilityState !== 'visible') {
             return;
         }
 
+        controller = new AbortController();
+        bookingPollControllers.add(controller);
         try {
             const response = await fetch(booking.dataset.bookingLive, {
                 headers: { Accept: 'application/json' },
                 credentials: 'same-origin',
+                signal: controller.signal,
             });
-            if (!response.ok) {
-                return;
-            }
-
+            if (!response.ok) return;
             const state = await response.json();
             if (state.status !== booking.dataset.status || state.payment_status !== booking.dataset.paymentStatus) {
                 window.location.reload();
             }
         } catch {
             // A later poll will retry transient network failures.
+        } finally {
+            bookingPollControllers.delete(controller);
+            controller = null;
+            schedulePoll();
         }
     };
 
-    window.setInterval(pollBooking, 5000);
+    const restart = () => schedulePoll(0);
+    bookingPollRestarts.add(restart);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') {
+            window.clearTimeout(pollTimer);
+            controller?.abort();
+        } else {
+            schedulePoll(0);
+        }
+    });
+    schedulePoll(0);
 });
 
 const landingMarquee = document.querySelector('.landing-marquee');
