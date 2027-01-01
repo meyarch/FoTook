@@ -38,8 +38,6 @@
         $landingItems = collect();
         $landingReviews = collect();
     }
-    $heroImages = $landingItems->pluck('image_url')->unique()->values()->all();
-    $heroImages = array_slice(array_values(array_unique([...$heroImages, ...$fallbackImages])), 0, 5);
     $reviews = $landingReviews->map(fn ($review) => [
         'quote' => $review->comment,
         'name' => $review->customer?->name ?? 'FoTook client',
@@ -108,7 +106,8 @@
             rotate(calc(var(--angle) + var(--tilt) * var(--hero-progress))) scale(var(--scale));
         will-change:transform;
     }
-    .editorial-landing .lookbook-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+    .editorial-landing .lookbook-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+    .editorial-landing .lookbook-photo:nth-child(3) img{object-position:center 38%}
     .editorial-landing .lookbook-photo:nth-child(1){--offset:-145%;--spread:-75%;--y:12%;--angle:-3deg;--tilt:-13deg;--scale:.75;z-index:1}
     .editorial-landing .lookbook-photo:nth-child(2){--offset:-76%;--spread:-45%;--y:-5%;--angle:-1deg;--tilt:-8deg;--scale:.88;z-index:2}
     .editorial-landing .lookbook-photo:nth-child(3){--offset:0%;--spread:0%;--y:0%;--angle:0deg;--tilt:0deg;--scale:1;z-index:3}
@@ -205,10 +204,11 @@
         .editorial-landing .editorial-header{gap:12px}
         .editorial-landing .editorial-nav,.editorial-landing .lookbook-account{gap:12px}
         .editorial-landing .editorial-hero{min-height:140vh;min-height:140svh}
-        .editorial-landing .lookbook-collage{height:clamp(125px,27svh,260px)}
-        .editorial-landing .lookbook-photo:nth-child(1),.editorial-landing .lookbook-photo:nth-child(5){display:none}
-        .editorial-landing .lookbook-photo:nth-child(2){--offset:-72%;--spread:-30%}
-        .editorial-landing .lookbook-photo:nth-child(4){--offset:72%;--spread:30%}
+        .editorial-landing .lookbook-collage{height:clamp(110px,35vw,200px)}
+        .editorial-landing .lookbook-photo:nth-child(1){--offset:-105%;--spread:-12%}
+        .editorial-landing .lookbook-photo:nth-child(2){--offset:-52%;--spread:-8%}
+        .editorial-landing .lookbook-photo:nth-child(4){--offset:52%;--spread:8%}
+        .editorial-landing .lookbook-photo:nth-child(5){--offset:105%;--spread:12%}
         .editorial-landing .lookbook-hero-copy h1{font-size:clamp(42px,10.5vw,68px)}
         .editorial-landing .lookbook-outline{display:block;-webkit-text-stroke:1.5px var(--olive)}
     }
@@ -237,9 +237,9 @@
         <section class="editorial-hero" aria-label="FoTook photography showcase">
             <div class="lookbook-stage" data-scroll-hero>
                 <div class="lookbook-collage" aria-hidden="true">
-                    @foreach ([1, 2, 0, 3, 4] as $frame)
+                    @foreach ([1, 2, 3, 4, 5] as $frame)
                         <div class="lookbook-photo">
-                            <img src="{{ $heroImages[$frame] }}" alt="" @if ($frame === 0) fetchpriority="high" @else loading="eager" @endif decoding="async">
+                            <img src="{{ asset("images/hero/card-{$frame}.jpg") }}" alt="" @if ($frame === 3) fetchpriority="high" @else loading="eager" @endif decoding="async">
                         </div>
                     @endforeach
                 </div>

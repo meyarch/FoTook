@@ -103,5 +103,7 @@ class DatabaseSeeder extends Seeder
                 'review_notes' => 'Approved sample verification record.',
             ],
         );
+
+        $this->call(PhotographerAccountsSeeder::class);
     }
 }
