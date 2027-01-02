@@ -1,4 +1,9 @@
 *.log
+AGENTS.md
+CLAUDE.md
+.mcp.json
+boost.json
+DESIGN-IMPLEMENTATION-PLAN.md
 .DS_Store
 .env
 .env.backup

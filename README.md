@@ -1,58 +1,74 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# FoTook
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+FoTook is a Progressive Web App for discovering and booking freelance photographers. Developed as a Final Year Project (FYP) at Universiti Pendidikan Sultan Idris (UPSI) / ieeRICH, it brings customers, photographers, and administrators into one booking workflow.
 
-## About Laravel
+## Overview
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Customers can explore verified photographers, find a match using a reference image, and track a booking from checkout through delivery.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+[Watch Demo Walkthrough](YOUR_YOUTUBE_LINK_HERE)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Key Features
 
-## Learning Laravel
+### Customer
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- Sign up and log in, including Google sign-in.
+- Discover photographers by location and coverage radius, or use AI Image Recommendation to match a reference photo.
+- View verified profiles, portfolios, packages, and availability.
+- Pin a shoot location on the map and book through ToyyibPay escrow checkout.
+- View payment receipts and the booking timeline, and submit complaints.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### Photographer
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+- View dashboard statistics and export PDF reports.
+- Review booking requests and check the shoot location on the map.
+- Update booking stages and share delivery links.
+- Manage portfolio photos, service packages, and the availability calendar.
+- Maintain a profile and submit verification documents.
 
-## Agentic Development
+### Admin
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+- View the overview dashboard and export PDF reports.
+- Review photographer verification submissions and manage user accounts.
+- Inspect booking records, cancellation requests, and complaints.
+- Record refunds and payouts with private receipts.
+
+## Tech Stack
+
+- **Backend** — Laravel 13, PHP 8.3+
+- **Frontend** — Blade, JavaScript, CSS, Vite, Tailwind CSS
+- **Database and storage** — PostgreSQL on Supabase, Supabase Storage
+- **Integrations** — ToyyibPay, Google Maps, Google OAuth
+- **PWA** — Web app manifest and service worker
+- **Deployment** — Docker on Render
+
+## Local Setup
+
+Requirements include PHP 8.3 or newer, Composer, Node.js with npm, and a PostgreSQL database. The Docker image uses PHP 8.4.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/meyarch/FoTook.git
+cd FoTook
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Set your local database connection in `.env` before running migrations. Use a development database. Configure Supabase Storage, Google Maps, Google OAuth, and ToyyibPay credentials as needed for the features you want to use.
 
-## Contributing
+```bash
+php artisan migrate
+npm run build
+php artisan serve
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+For frontend development, run `npm run dev` in a second terminal. On Windows PowerShell, use `Copy-Item .env.example .env` for the copy step.
 
-## Code of Conduct
+## Deployment
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The `Dockerfile` builds the frontend and runs Laravel with Nginx and PHP-FPM. The `render.yaml` blueprint defines the Render web service. Set the production URL, database connection, application key, and integration credentials in Render environment variables. The startup script runs pending migrations.
 
-## Security Vulnerabilities
+## Author
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Ahmad Luqman Bin Mohamad Amri ([@meyarch](https://github.com/meyarch)) — Bachelor of Software Engineering, UPSI.
